@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Booster Dungeon</title>
+<meta name="theme-color" content="#0b1020">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Booster Dungeon">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#0b1020;--bg2:#0f1630;--card:#161f3c;--card2:#1f2a52;--line:#2c3a63;
+  --tx:#eef2ff;--mut:#9aa7cc;--acc:#ffd447;--ok:#57d36b;--warn:#ff6b6b;--ink:#0b1020;
+  color-scheme:dark
+}
+html{background:var(--bg)}
+body{
+  margin:0;background:var(--bg);color:var(--tx);
+  font:22px/1.25 VT323,"Courier New",monospace;
+  -webkit-text-size-adjust:100%;touch-action:manipulation;
+  padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))
+}
+/* ---------- Rahmen ---------- */
+.hdr{position:sticky;top:0;z-index:20;background:#050813;border-bottom:3px solid var(--acc);padding-top:env(safe-area-inset-top,0px)}
+.hdr-in{max-width:620px;margin:0 auto;padding:5px 12px 7px}
+.h1{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;font-size:19px;color:var(--mut)}
+.h1 b{font:11px "Press Start 2P",monospace;color:var(--acc);font-weight:400}
+.mat{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.mat span{font-size:16px;line-height:1.1;padding:2px 6px;border:2px solid var(--line);color:var(--mut)}
+.mat b{font-weight:400;color:var(--tx)}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;background:#050813;border-top:3px solid var(--acc);padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav button{flex:1;min-height:58px;margin:0;padding:0;border:0;background:transparent;color:var(--mut);font:17px VT323,monospace;letter-spacing:.04em;text-transform:uppercase;box-shadow:none}
+.nav button.on{background:var(--acc);color:var(--ink)}
+.wrap{max-width:620px;margin:0 auto;padding:8px 12px 24px}
+.scr{display:none}.scr.on{display:block}
+.pane{display:none}.pane.on{display:block}
+/* ---------- Bausteine ---------- */
+h2{font:11px/1.6 "Press Start 2P",monospace;color:var(--acc);margin:20px 0 8px;text-transform:uppercase}
+.card{background:var(--card);border:3px solid var(--line);box-shadow:4px 4px 0 #000;padding:10px;margin:10px 0}
+.ct{font:10px/1.5 "Press Start 2P",monospace;color:var(--acc);margin:0 0 6px;text-transform:uppercase}
+.mut,.d{color:var(--mut);font-size:18px;line-height:1.2}
+.ok{color:var(--ok)}
+.big{font:15px/1.4 "Press Start 2P",monospace;color:var(--acc);margin:4px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+button{font:20px/1.1 VT323,monospace;letter-spacing:.03em;text-transform:uppercase;min-height:48px;padding:2px 10px;border:3px solid var(--ink);background:var(--acc);color:var(--ink);box-shadow:3px 3px 0 #000;margin:6px 0;width:100%;cursor:pointer;text-align:center}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+button:disabled{opacity:.35}
+.b2{background:var(--card2);color:var(--tx);border-color:var(--line)}
+.b3{background:var(--warn);color:var(--ink)}
+.sm{min-height:38px;font-size:17px;border-width:2px;box-shadow:2px 2px 0 #000;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{width:auto;flex:1 1 auto;min-height:36px;padding:0 8px;background:transparent;border:2px solid var(--line);color:var(--mut);font-size:17px;box-shadow:none;margin:0}
+.chip.on{background:var(--acc);color:var(--ink);border-color:var(--ink)}
+.seg{display:flex;border:3px solid var(--line);margin:8px 0}
+.seg button{flex:1;border:0;background:transparent;color:var(--mut);box-shadow:none;min-height:44px;font-size:19px;margin:0}
+.seg button.on{background:var(--acc);color:var(--ink)}
+.bar{height:12px;border:2px solid var(--line);background:#050813;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--acc);width:0}
+.bar.tiny{height:8px;border-width:2px;margin:4px 0 2px}
+/* ---------- Karten ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:9px;margin:8px 0}
+.karte{display:block;background:var(--card);border:3px solid var(--line);box-shadow:3px 3px 0 #000;padding:0;margin:0;color:var(--tx);text-align:center;text-transform:none;letter-spacing:0;position:relative;min-height:0}
+.karte .pic{display:flex;align-items:center;justify-content:center;height:58px;background:#0f1730;position:relative}
+.karte .pic img{width:44px;height:44px;image-rendering:pixelated;display:block}
+.karte .pic .ltr{font:26px VT323,monospace;color:var(--ink);width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.karte .stripe{position:absolute;left:0;right:0;top:0;height:4px}
+.karte .lv{position:absolute;right:1px;bottom:1px;font:15px VT323,monospace;color:var(--acc);background:#050813;padding:0 2px}
+.karte .nm{display:block;font:17px/1.05 VT323,monospace;padding:4px 3px 1px;overflow-wrap:anywhere;color:var(--tx)}
+.karte .rl{display:block;font:13px/1.1 VT323,monospace;color:var(--mut);padding:0 3px 5px;overflow-wrap:anywhere}
+.karte.on{border-color:var(--acc)}
+.karte.sel{outline:3px solid #fff;outline-offset:-3px}
+.karte.lock{opacity:.5}
+.karte.free{opacity:.85;cursor:pointer;border-style:dashed}
+.karte[data-r="l"]{border-color:#a9772a}
+.karte[data-r="e"]{border-color:#5d3a8a}
+.karte[data-r="d"]{border-color:#2a6d6a}
+.pic.big{width:64px;height:64px;border:3px solid var(--line);flex:none}
+.pic.big img{width:52px;height:52px}
+.dh{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+/* ---------- Zeilen ---------- */
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;background:var(--card);border:3px solid var(--line);box-shadow:3px 3px 0 #000;padding:8px;margin:8px 0}
+.row .ico{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font:24px VT323,monospace;color:var(--ink);border:2px solid var(--ink)}
+.row .t1{display:block;font:19px/1.15 VT323,monospace;color:var(--tx)}
+.row .t2{display:block;font:16px/1.2 VT323,monospace;color:var(--mut)}
+.row button{width:auto;min-width:92px;min-height:42px;font-size:17px;margin:0}
+.qrow{display:flex;justify-content:space-between;gap:8px;font-size:19px;padding:2px 0;border-bottom:2px dotted #26304f}
+.qrow:last-child{border-bottom:0}
+/* ---------- Packs ---------- */
+.packs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.pack{background:var(--card);border:3px solid var(--line);box-shadow:3px 3px 0 #000;padding:8px 5px;text-align:center}
+.pack .pn{font:9px/1.5 "Press Start 2P",monospace;color:var(--acc)}
+.pack .pc2{font:16px/1.1 VT323,monospace;color:var(--mut);min-height:18px}
+.pack button{min-height:40px;font-size:16px;padding:0 4px;margin:5px 0 0;box-shadow:2px 2px 0 #000;border-width:2px}
+.pack .buy{background:var(--card2);color:var(--tx);border-color:var(--line);min-height:34px;font-size:15px}
+/* ---------- Kampf ---------- */
+#btl{margin:8px 0 2px}
+.brow{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}
+.bempty{grid-column:1/-1;text-align:center;color:var(--mut);font-size:18px;padding:8px 0}
+.bu{border:3px solid #000;background:var(--card);box-shadow:3px 3px 0 #000;padding:4px 3px;text-align:center;position:relative}
+.bu b{display:block;font:16px/1.05 VT323,monospace;font-weight:400;overflow-wrap:anywhere;min-height:18px}
+.bte{height:26px;display:flex;align-items:center;justify-content:center;font:20px/1 VT323,monospace;border:2px solid #000;color:var(--ink);margin-bottom:3px}
+.bhp{height:10px;background:#000;border:2px solid #000;margin-top:4px}
+.bhp i{display:block;height:100%}
+.bu.dead{opacity:.35}
+.bu.hit{animation:bhit .26s steps(3)}
+@keyframes bhit{0%{transform:translate(-3px,0)}35%{transform:translate(3px,0)}70%{transform:translate(-2px,0)}100%{transform:translate(0,0)}}
+.bdmg{position:absolute;left:50%;top:-2px;transform:translate(-50%,-100%);font:17px/1 VT323,monospace;color:#ff6b6b;text-shadow:2px 2px 0 #000;animation:bfloat .5s steps(4) forwards;pointer-events:none;z-index:2}
+@keyframes bfloat{0%{opacity:1}100%{opacity:0;transform:translate(-50%,-190%)}}
+#bvs{text-align:center;font:9px/1.8 "Press Start 2P",monospace;color:var(--mut);margin:6px 0 0}
+.abrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.abrow button{width:100%}
+/* ---------- Skillbaum ---------- */
+.tree{display:grid;grid-template-columns:1fr;gap:12px;margin:8px 0}
+.br{border:3px solid var(--br);background:var(--bg2);padding:8px;box-shadow:3px 3px 0 #000}
+.brh{font:10px/1.4 "Press Start 2P",monospace;color:var(--br);text-align:center;margin-bottom:6px}
+.nd{border:2px solid var(--line);background:var(--card);padding:6px;margin:6px 0;font-size:17px}
+.nd.on{border-color:var(--br)}
+.nd.lock{opacity:.5}
+.nd b{display:block;font:18px/1.15 VT323,monospace;font-weight:400}
+.nd .dots{font-size:13px;letter-spacing:1px;color:var(--br);min-height:15px}
+.nd button{min-height:34px;font-size:16px;margin:4px 0 0;padding:0 4px;box-shadow:2px 2px 0 #000;border-width:2px}
+.nd.big{background:#1b2247;border:2px solid #8f6bd0;font:17px/1.25 VT323,monospace;color:var(--tx);margin:6px 0}
+.nd.big b{color:var(--acc)}
+/* ---------- Blatt, Fenster ---------- */
+.sheet{position:fixed;inset:0;z-index:60;display:none;background:rgba(3,6,14,.82)}
+.sheet.on{display:block}
+.sheet .in{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-top:4px solid var(--acc);padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));max-height:80vh;overflow:auto}
+.sheet h3{font:10px/1.6 "Press Start 2P",monospace;color:var(--acc);margin:0 0 8px;text-transform:uppercase}
+.sheet p{font-size:20px;line-height:1.3;margin:0 0 12px;color:var(--tx)}
+#toast{display:none;background:var(--acc);color:var(--ink);border:3px solid #000;padding:8px 12px;margin:8px 0;font:20px/1.25 VT323,monospace}
+#flash{position:fixed;left:0;right:0;top:26%;z-index:25;display:none;text-align:center;font:12px/1.5 "Press Start 2P",monospace;color:var(--acc);text-shadow:3px 3px 0 #000;pointer-events:none;padding:0 12px}
+#flash.on{display:block;animation:fl .9s steps(6)}
+#flash.big{color:#ffb07a;font-size:14px}
+@keyframes fl{0%{opacity:0;transform:scale(.7)}25%{opacity:1;transform:scale(1.06)}70%{opacity:1;transform:scale(1)}100%{opacity:0}}
+.shake2{animation:baboom .4s steps(4)}
+@keyframes baboom{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-3px,1px)}}
+#sav{width:100%;background:#050813;color:var(--tx);border:3px solid var(--line);font:19px VT323,monospace;padding:8px;margin:6px 0;min-height:90px}
+/* ---------- Pack-Animation ---------- */
+#pv{position:fixed;inset:0;z-index:30;display:none;background:rgba(4,7,15,.95);padding:12px;overflow:auto}
+#pv.on{display:flex;align-items:center;justify-content:center}
+#pv.many.on{align-items:flex-start}
+#pvi{width:100%;max-width:480px;text-align:center}
+#pvi.shake{animation:pshake .3s steps(3)}
+#pvtitle{font:10px/1.6 "Press Start 2P",monospace;color:var(--acc);margin-bottom:10px;text-transform:uppercase}
+.pstage{position:relative;display:flex;align-items:center;justify-content:center;min-height:210px;margin:4px 0 8px}
+.ppack{position:absolute;left:50%;top:50%;width:104px;height:136px;transform:translate(-50%,-50%);z-index:2}
+.ppack i{position:absolute;left:0;width:104px;height:68px;background:var(--acc);border:4px solid #000;display:flex;align-items:center;justify-content:center;font:26px/1 VT323,monospace;font-style:normal;color:var(--ink);letter-spacing:.08em;box-shadow:3px 3px 0 #000;transition:transform .34s steps(5),opacity .34s steps(5)}
+.ppack .tp{top:0}
+.ppack .bt{bottom:0}
+.ppack.shk{animation:pshk .2s steps(2) 2}
+.ppack.open .tp{transform:translate(-22px,-140px) rotate(-10deg);opacity:0}
+.ppack.open .bt{transform:translate(22px,140px) rotate(10deg);opacity:0}
+@keyframes pshk{0%,100%{transform:translate(-50%,-50%)}30%{transform:translate(calc(-50% - 5px),-50%)}70%{transform:translate(calc(-50% + 5px),-50%)}}
+@keyframes pshake{0%,100%{transform:translate(0,0)}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,-1px)}80%{transform:translate(3px,1px)}}
+#sparks{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:1}
+#sparks i{position:absolute;width:6px;height:6px;background:var(--acc);border:2px solid #000;opacity:0}
+#sparks.go i{animation:pspark .6s steps(6) forwards}
+@keyframes pspark{0%{opacity:1;transform:translate(-6px,-6px)}100%{opacity:0;transform:translate(var(--x),var(--y))}}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;width:100%;max-width:460px}
+.pc{perspective:420px}
+.pci{border:3px solid var(--rc);background:var(--card);box-shadow:4px 4px 0 #000;padding:6px 4px;text-align:center;transform:rotateY(90deg);opacity:0;transition:transform .16s steps(3),opacity .12s steps(3)}
+.pc.on .pci{transform:none;opacity:1}
+.pc.flash .pci{animation:pflash .55s steps(4)}
+@keyframes pflash{0%{box-shadow:0 0 0 3px #fff,0 0 0 0 var(--rc)}45%{box-shadow:0 0 0 5px #fff,0 0 18px 6px var(--rc)}100%{box-shadow:4px 4px 0 #000}}
+.pci .pimg{height:38px;display:flex;align-items:center;justify-content:center;margin:0 0 4px}
+.pci .pimg img{width:34px;height:34px;image-rendering:pixelated}
+.pci b{display:block;font:18px/1.05 VT323,monospace;font-weight:400;overflow-wrap:anywhere;margin:0}
+.pci .pd{font-size:14px;line-height:1.1;color:var(--mut)}
+.pci .pd.nw{color:var(--acc)}
+#pvhint{margin:12px 0 6px;color:var(--mut);font-size:18px;animation:pblink 1.1s steps(2) infinite}
+@keyframes pblink{50%{opacity:.35}}
+#pvdone{display:none}
+.ifo{display:inline-block;width:28px;min-width:28px;height:28px;min-height:28px;padding:0;margin:0 0 0 8px;font:16px/24px VT323,monospace;text-transform:none;letter-spacing:0;background:var(--card);color:var(--acc);border:2px solid var(--acc);box-shadow:none;vertical-align:middle}
+/* ---------- großer Bildschirm ---------- */
+@media(min-width:760px){
+  .hdr-in,.wrap{max-width:1000px}
+  .hdr-in{padding:8px 20px 10px}
+  .wrap{padding:14px 20px 32px}
+  .packs{grid-template-columns:repeat(3,1fr);gap:14px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+  .tree{grid-template-columns:1fr 1fr 1fr}
+  .sheet .in{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:560px;border:4px solid var(--acc);max-height:80vh}
+  .abrow{grid-template-columns:repeat(3,minmax(0,220px))}
+}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="h1"><span>$ <b id="co">0</b></span><span>Welle <b id="fl">1</b></span><span>Rekord <b id="rk">0</b></span></div>
+    <div class="mat" id="hmat"></div>
+  </div>
+</header>
+<main class="wrap">
+<div id="toast"></div>
+
+<section class="scr on" id="s1">
+  <div class="card" id="home"></div>
+  <div id="quests"></div>
+  <div class="card">
+    <div class="ct">Schnell los</div>
+    <button id="qrun">Run starten</button>
+    <button id="qopen" class="b2">Packs öffnen</button>
+  </div>
+</section>
+
+<section class="scr" id="s2">
+  <div class="seg" id="kseg">
+    <button data-seg="p" class="on">Packs</button>
+    <button data-seg="s">Sammlung</button>
+    <button data-seg="t">Team</button>
+  </div>
+  <div class="pane on" id="pp">
+    <div class="packs" id="packs"></div>
+    <h2>Booster-Boxen <button class="ifo" data-i="i_boxes">i</button></h2>
+    <div class="packs" id="boxes"></div>
+    <h2>Klassen-Packs</h2>
+    <div class="chips">
+      <button class="chip" id="cp-k">Kämpfer · 80 $</button>
+      <button class="chip" id="cp-m">Magier · 80 $</button>
+      <button class="chip" id="cp-w">Wächter · 80 $</button>
+      <button class="chip" id="cp-u">Unterstützer · 80 $</button>
+    </div>
+    <h2>Zuletzt gezogen</h2>
+    <div class="grid" id="res"></div>
+  </div>
+  <div class="pane" id="ps">
+    <div class="card" id="colb"></div>
+    <div class="mut">Verbessern für die ganze Sammlung: „+1 Stufe“ hebt jede Karte einmal, „Auf Maximum“ so oft, wie Duplikate, Münzen und Scherben reichen. <button class="ifo" data-i="i_karten">i</button></div>
+    <div class="two"><button id="colup" class="b2 sm">Alle +1 Stufe</button><button id="colmax" class="b2 sm">Alle auf Maximum</button></div>
+    <div class="chips" id="flt"></div>
+    <div id="col"></div>
+    <button id="sellAll" class="b2">Alle Duplikate verkaufen</button>
+  </div>
+  <div class="pane" id="pt">
+    <div id="rlock"></div>
+    <h2 id="th">Team</h2>
+    <div class="chips" id="tt"></div>
+    <div class="mut">Tippe auf ein freies <b>+</b>, um eine Karte direkt auszuwählen. Wer zuerst angegriffen wird, steht unter dem Team. <button class="ifo" data-i="i_team">i</button></div>
+    <div id="tm"></div>
+    <div class="card" id="bf"></div>
+    <h2>Karte<button class="ifo" data-i="i_karten">i</button></h2>
+    <div id="det"></div>
+  </div>
+</section>
+
+<section class="scr" id="s3">
+  <div class="card">
+    <div id="ds"></div>
+    <div class="bar"><i id="pb"></i></div>
+    <div class="mut" id="dt"></div>
+  </div>
+  <div id="btl"><div class="brow" id="benemy"></div><div id="bvs">Kein Kampf</div><div class="brow" id="bteam"></div></div>
+  <button id="runstart">Run starten</button>
+  <div id="runab"></div>
+  <h2>Herausforderung<button class="ifo" data-i="i_chal">i</button></h2>
+  <div id="chal"></div>
+  <h2>Dungeon-Karten<button class="ifo" data-i="i_dc">i</button></h2>
+  <div id="dcards"></div>
+</section>
+
+<section class="scr" id="s4">
+  <div class="card" id="mats"></div>
+  <h2>Gebäude<button class="ifo" data-i="i_dorf">i</button></h2>
+  <div id="bld"></div>
+  <h2>Wechselstube<button class="ifo" data-i="i_exch">i</button></h2>
+  <div id="exch"></div>
+  <h2>Händler<button class="ifo" data-i="i_trade">i</button></h2>
+  <div id="trade"></div>
+  <h2>Ausrüstung<button class="ifo" data-i="i_eq">i</button></h2>
+  <div class="card" id="eqs"></div>
+  <div id="craft"></div>
+</section>
+
+<section class="scr" id="s5">
+  <h2>Prestige<button class="ifo" data-i="i_prestige">i</button></h2>
+  <div id="prestige"></div>
+  <h2>Prestige-Shop<button class="ifo" data-i="i_pshop">i</button></h2>
+  <div id="pshop"></div>
+  <h2>Fertigkeiten<button class="ifo" data-i="i_skill">i</button></h2>
+  <div id="skl"></div>
+  <h2>Automatik<button class="ifo" data-i="i_auto">i</button></h2>
+  <div id="auto"></div>
+  <h2>Spielstand<button class="ifo" data-i="i_sav">i</button></h2>
+  <button id="exp" class="b2">Exportieren</button>
+  <textarea id="sav" rows="4" placeholder="Hier erscheint der Export-Text. Zum Importieren: Text einfügen."></textarea>
+  <div class="two"><button id="cpy" class="b2 sm">Kopieren</button><button id="imp" class="sm">Importieren</button></div>
+  <div class="mut" id="imsg"></div>
+  <button id="rs" class="b3">Spielstand zurücksetzen</button>
+</section>
+
+</main>
+<nav class="nav" id="nav">
+  <button data-tab="1" class="on">Start</button>
+  <button data-tab="2">Karten</button>
+  <button data-tab="3">Run</button>
+  <button data-tab="4">Dorf</button>
+  <button data-tab="5">Mehr</button>
+</nav>
+<div class="sheet" id="sheet"><div class="in"><h3 id="sh-t">Info</h3><p id="sh-b"></p><div class="two"><button id="sh-x" class="b2 sm">Schließen</button><button id="sh-ok" class="sm" style="display:none">Ja</button></div></div></div>
+<div id="pv"><div id="pvi">
+<div id="pvtitle">PACK</div>
+<div class="pstage"><div class="ppack" id="ppack"><i class="tp">PA</i><i class="bt">CK</i></div><div id="sparks"></div><div class="pcards" id="pcards"></div></div>
+<div id="pvhint">Tippen zum Überspringen</div>
+<button id="pvdone">Weiter</button>
+</div></div>
+<script>
+
+// Pixel-Sprites hier eintragen: SPRITES[Karten-ID]="data:image/png;base64,..." (werden scharf dargestellt)
+const SPRITES={};
+const CL={k:["Kämpfer","",40,12],m:["Magier","",30,14],w:["Wächter","",70,7],u:["Unterstützer","",40,6]};
+const SN={assa:"Assassine",schu:"Schurke",bers:"Berserker",feue:"Feuermagier",eis:"Eismagier",nekr:"Nekromant",ritt:"Ritter",pala:"Paladin",heil:"Heiler",bard:"Barde",bogen:"Bogenschütze",blitz:"Blitzmagier",schild:"Schildträger",gift:"Alchemist",runw:"Runenwächter",gruf:"Gruftmagier",dschm:"Dungeon-Schmied",wfue:"Wächterfürst"};
+const AB={runw:"Runenschild fürs Team",gruf:"Brand auf alle",dschm:"Beute und Aura",wfue:"Konter und Dornen",assa:"Trifft die hinterste Karte",schu:"30 % Krit (x2)",bers:"+50 % Angriff bei unter 50 % Leben",feue:"Trifft alle (50 %)",eis:"30 % Gegner setzt aus",nekr:"Heilt 30 % des Schadens",ritt:"20 % weniger Schaden",pala:"Team: 10 % weniger Schaden",heil:"Heilt das Team (10 %)",bard:"Team: +10 % Angriff",bogen:"Trifft ein zufälliges Ziel",blitz:"Kettenblitz: trifft bis zu 3 Gegner (100/40/40 %)",schild:"Spott und 30 % weniger Schaden",gift:"Gift: 3 Aktionen lang 60 % des Angriffs pro Aktion"};
+const RM={c:1,r:1.5,e:2.2,l:3.2,d:3.5},RN={c:"Gewöhnlich",r:"Selten",e:"Episch",l:"Legendär",d:"Dungeon"},RC={c:"#8a8a8a",r:"#4f86b8",e:"#9b59b6",l:"#e0a020",d:"#3fd0c9"};
+const SP=[
+["k","assa","",["Dieb:c","Schattenklinge:r"]],["k","schu","",["Gauner:c","Meisterdieb:e"]],["k","bers","",["Raufbold:c","Kriegsfürst:l"]],
+["m","feue","",["Funkenmagier:c","Flammenhexe:r","Infernomagier:e"]],["m","eis","",["Frostlehrling:c","Eismagier:r","Eiskönigin:e"]],["m","nekr","",["Knochenrufer:c","Nekromant:r"]],
+["w","ritt","",["Knappe:c","Ritter:r","Ordensritter:e"]],["w","pala","",["Novize:c","Paladin:r"]],
+["u","heil","",["Kräuterfrau:c","Heilerin:r","Erzpriester:e"]],["u","bard","",["Straßenmusiker:c","Barde:r"]],
+["k","bogen","",["Jäger:c","Waldläufer:r","Scharfschütze:e"]],["m","blitz","",["Gewitterlehrling:c","Blitzmagier:r","Sturmbeschwörer:e"]],
+["w","schild","",["Wachposten:c","Schildwall:r","Bollwerk:e"]],["u","gift","",["Giftmischer:c","Alchemist:r","Meisteralchemist:e"]],
+["m","feue","",["Erzmagier:l"]],["w","ritt","",["Drachenritter:l"]],["u","heil","",["Weltenheiler:l"]],
+["w","runw","",["Runenwächter:d"]],["m","gruf","",["Gruftmagier:d"]],["u","dschm","",["Dungeon-Schmied:d"]],["w","wfue","",["Wächterfürst:d"]],
+["k","bers","",["Söldner:c","Gladiator:r","Arenaheld:e"]],["m","eis","",["Schneefee:c","Gletscherhexe:r","Frostfürst:e"]],
+["w","schild","",["Stahlwache:c","Bastion:r","Eisenkoloss:e"]],["u","bard","",["Späher:c","Trommler:r","Kriegssänger:e"]],
+["k","assa","",["Sonnenklinge:l","Eisenherz:l"]],["m","feue","",["Sternenrufer:l","Aschenfürst:l"]],
+["w","schild","",["Titanenwacht:l","Dornenkönig:l"]],["u","heil","",["Mondheilerin:l","Seelenweber:l"]],
+["k","bogen","",["Drachenjäger:l"]],["u","bard","",["Waldorakel:l"]],
+["k","assa","",["Schattenspinne:e"]],["m","nekr","",["Knochenhexer:e"]],["w","ritt","",["Gruftritter:r"]],
+["u","gift","",["Netzweberin:r"]],["k","bers","",["Golembrecher:l"]]];
+const POOL=[];SP.forEach(s=>s[3].forEach(x=>{const p=x.split(":");POOL.push({id:POOL.length,n:p[0],e:s[2],cl:s[0],ab:s[1],r:p[1]})}));
+const maxT=()=>5+(S.slots||0);
+const def=()=>({coins:100,packs:3,mini:0,cards:{},team:[],wave:1,best:0,prestige:0,th:null,pend:null,used:{},back:{},teams:[{team:[],back:{}},{team:[],back:{}},{team:[],back:{}}],ti:0,sk:{},prem:0,slots:0,prog:0,hold:0,run:null,runEnd:null,mat:{erz:0,stoff:0,kristall:0},dorf:{schmiede:0,mauer:0,gasthaus:0,markt:0,archiv:0},bt:{},craft:{},eq:[null,null,null],ruhm:0,rbest:0,sherb:0,big:{},cd:{},boost:{heal:0,atk:0,prot:0},q:null,t:Date.now(),last:null,pp:0,pshop:{},loot:{auge:0,schleim:0,knochen:0,fluegel:0,kern:0},eqlv:{},spec:{},auto:{open:0,up:0,sell:0,keep:20},chal:null,focus:null});
+function load(){try{const j=JSON.parse(localStorage.getItem("boosterdungeon1"));
+ if(j&&(j.cards||j.owned)){
+  if(!j.cards){j.cards={};for(const id in j.owned)j.cards[id]={lv:Math.min(10,j.owned[id]),dup:0};delete j.owned}
+  if(j.best===undefined)j.best=Math.max(0,(j.floor||1)-1);
+  if(j.pshop===undefined&&j.prestige)j.pp=(j.pp||0)+3*j.prestige;
+  return norm({...def(),...j})}}catch(e){}return null}
+// Alte Spielstände: fehlende Felder kommen aus def(), hier nur Typen reparieren
+function norm(s){
+ if(!Array.isArray(s.eq))s.eq=[null,null,null];
+ while(s.eq.length<3)s.eq.push(null);
+ s.eq=s.eq.slice(0,3);
+ if(!s.big||typeof s.big!=="object")s.big={};
+ s.ruhm=Math.max(0,Math.floor(+s.ruhm||0));
+ s.rbest=Math.max(0,Math.floor(+s.rbest||0));
+ s.sherb=Math.max(0,Math.floor(+s.sherb||0));
+ s.prestige=Math.max(0,Math.floor(+s.prestige||0));
+ s.dorf=Object.assign({schmiede:0,mauer:0,gasthaus:0,markt:0,archiv:0},s.dorf||{});
+ s.pp=Math.max(0,Math.floor(+s.pp||0));s.pshop=s.pshop||{};s.eqlv=s.eqlv||{};s.spec=s.spec||{};
+ s.loot=Object.assign({auge:0,schleim:0,knochen:0,fluegel:0,kern:0},s.loot||{});
+ s.auto=Object.assign({open:0,up:0,sell:0,keep:20},s.auto||{});
+ s.bt=s.bt||{};s.craft=s.craft||{};
+ s.cd=s.cd||{};
+ s.boost=Object.assign({heal:0,atk:0,prot:0},s.boost||{});
+ return s;
+}
+function save(){try{S.t=Date.now();localStorage.setItem("boosterdungeon1",JSON.stringify(S))}catch(e){}}
+let S=load()||def();
+
+// Spiellogik
+const lvOf=id=>S.cards[id]?S.cards[id].lv:0;
+const isBack=id=>{const v=S.back[id];return v===undefined?S.team.indexOf(id)>=3:v};
+function addT(id){const fr=S.team.filter(x=>!isBack(x)).length;S.team.push(id);S.back[id]=fr>=3}
+const base=(c,lv)=>{const m=RM[c.r]*lvf(lv)*(lv>=100?1.1:1),e=eqB(),cb=colB(),d=S.dorf;return{hp:CL[c.cl][2]*m*(1+0.03*skl("tough")+0.02*skl("vital")+e.hp/100+cb.hp/100+0.02*d.mauer+hpBonus()),at:CL[c.cl][3]*m*(1+0.03*skl("war")+0.02*skl("weapon")+e.at/100+cb.at/100+0.02*d.schmiede+atkBonus())}};
+function buffs(ids){
+ const n={k:0,m:0,w:0,u:0},raw={};(ids||S.team).forEach(id=>n[POOL[id].cl]++);
+ const all=Object.values(n).every(x=>x>0)?10:0,cm={};
+ for(const k in n){raw[k]=n[k]>=4?40:n[k]>=3?25:n[k]>=2?10:0;cm[k]=1+(raw[k]+all)/100}
+ return{n,raw,all,cm};
+}
+const lvRun=id=>(S.run&&S.run.lv&&S.run.lv[id]!=null)?S.run.lv[id]:lvOf(id);
+const mkU=(c,bm,i,bk)=>{const lv=lvRun(c.id),b=base(c,lv),ab=abl(c,lv),m=bm.cm[c.cl]*(1+(ab.selfhp||0)/100);return{n:c.n,ab,hp:b.hp*m,mh:b.hp*m,sh:b.hp*m*(ab.schild||0)/100,at:b.at*m*(1+(ab.ba||0)),i,pl:1,fz:c.id===S.focus,bk:bk!==undefined?bk:(i!==undefined&&isBack(c.id))}};
+const alive=T=>T.filter(x=>x.hp>0);
+
+const ENE=["Ratte","Schleim","Fledermaus","Skelett","Spinne","Goblin","Wölfin","Golem","Geist","Oger","Wyvern","Dämon","Vampir","Titan"];
+// Wellen-Modifikator: jede 10. Welle, fest pro Welle (auch offline gleich)
+const MODS=[
+ {k:"gold",n:"Goldrausch",d:"doppelte Münzen"},
+ {k:"panzer",n:"Panzer",d:"Gegner +30 % Leben"},
+ {k:"schwarm",n:"Schwarm",d:"+2 Gegner"},
+ {k:"elite",n:"Elite",d:"ein Gegner doppelt so stark"},
+ {k:"sturm",n:"Sturm",d:"Team +20 % Angriff"}
+];
+function modOf(w){return w%10===0&&w>0?MODS[Math.floor(w/10)%MODS.length]:null}
+function foes(w){
+ const g=Math.pow(1.08,w-1),n=w<10?3:w<25?4:w<40?5:w<60?6:7;
+ const mon=i=>({n:ENE[(w*3+i*5)%ENE.length],ab:{},hp:22*g,mh:22*g,at:4.2*g});
+ const boss=(nm,h,a)=>{const L=[{n:nm,ab:{},boss:1,hp:h*g,mh:h*g,at:a*g}];for(let i=0;i<2;i++)L.push(mon(i));return L};
+ let L;
+ if(w%20===0)L=boss("Großboss",150,9);
+ else if(w%5===0)L=boss("Mini-Boss",60,6);
+ else L=Array.from({length:n},(_,i)=>mon(i));
+ const m=modOf(w);
+ if(m){
+  if(m.k==="panzer")L.forEach(u=>{u.hp*=1.3;u.mh*=1.3});
+  else if(m.k==="schwarm")for(let i=0;i<2;i++)L.push(mon(i+2));
+  else if(m.k==="elite"){const u=L[0];u.hp*=2;u.mh*=2;u.at*=2;u.boss=1}
+ }
+ const ch=chalOf();
+ if(ch){if(ch.extra)L.push(mon(L.length));if(ch.hp)L.forEach(u=>{u.hp*=ch.hp;u.mh*=ch.hp});if(ch.at)L.forEach(u=>u.at*=ch.at)}
+ return L;
+}
+const sumA=(T,k)=>alive(T).reduce((a,x)=>a+(x.ab[k]||0),0);
+const red=(T,u,att)=>{const r=Math.min(60,(u.ab.ruest||0)+(u.ab.spott||0)+sumA(T,"auras")+(u.pl?eqB().ruest+armorBonus():0))/100;return att&&att.ab.durch?r*0.5:r};
+function dmgTo(x,h,D,att){
+ if(x.ab.ausweich&&Math.random()*100<x.ab.ausweich)return 0;
+ let h2=h*(1-red(D,x,att));
+ const pr=alive(D).find(y=>y!==x&&y.ab.opfer);
+ if(pr){const sh=h2*0.3;h2-=sh;pr.hp-=sh*(1-red(D,pr,att))}
+   if(x.sh>0){const s=Math.min(x.sh,h2);x.sh-=s;h2-=s}
+  x.hp-=h2;return h2;
+}
+function act(u,A,D){
+ if(u.po>0){u.hp-=(u.pd||0)+(u.bd||0);u.po--;if(u.hp<=0)return}
+ if(u.st){u.st=0;return}
+ const a=u.ab,L=alive(D).sort((p,q)=>(p.fz?-1:p.bk?1:0)-(q.fz?-1:q.bk?1:0));if(!L.length)return;
+ u.c=(u.c||0)+1;
+ if(a.reinigen&&Math.random()*100<a.reinigen)alive(A).forEach(x=>{x.po=0;x.pd=0;x.bd=0});
+ let hl=0;
+ if(a.heal)alive(A).forEach(x=>{const v=Math.min(x.mh-x.hp,x.mh*a.heal/100);x.hp+=v;hl+=v});
+ if(a.gheal){const w=alive(A).sort((p,q)=>p.hp/p.mh-q.hp/q.mh)[0];if(w){const v=Math.min(w.mh-w.hp,w.mh*a.gheal/100);w.hp+=v;hl+=v}}
+ if(a.heal1){const w=alive(A).sort((p,q)=>p.hp/p.mh-q.hp/q.mh)[0];if(w){const v=Math.min(w.mh-w.hp,w.mh*a.heal1/100);w.hp+=v;hl+=v}}
+ if(a.heilschaden&&hl>0)u.hga=Math.min(u.at,(u.hga||0)+hl*a.heilschaden/100);
+ let d=u.at*(1+sumA(A,"auraa")/100)*(1+0.1*(u.bu||0));
+ if(u.hga)d*=1+u.hga/u.at;
+ if(a.bers&&u.hp<u.mh/2)d*=1.5;
+ let kf=false;
+ if(a.krit&&Math.random()*100<a.krit+colB().krit+(u.pl?critBonus():0)){kf=true;d*=(a.kritd?a.kritd/100:2)}
+ const tn=L.find(x=>x.ab.spott),fl=tn?[tn,...L.filter(x=>x!==tn)]:L;
+ let T;
+ if(a.meteor&&u.c%4===0)T=L.map(x=>[x,2]);
+ else if(a.atem&&u.c%5===0)T=L.map(x=>[x,1.5]);
+ else if(a.flaeche)T=L.map(x=>[x,a.flaeche/100]);
+ else if(a.kette)T=fl.slice(0,a.kx?4:3).map((x,i)=>[x,i?Math.min(1,a.kette/100):1]);
+ else if(a.hint)T=[[tn||L[L.length-1],1]];
+ else if(a.schwach)T=[[tn||L.slice().sort((p,q)=>p.hp-q.hp)[0],1]];
+ else if(a.zufall)T=[[tn||L[Math.floor(Math.random()*L.length)],1]];
+ else T=[[fl[0],1]];
+ if(a.fokus){if(u.lt===T[0][0])u.fs=Math.min(5,(u.fs||0)+1);else u.fs=0;u.lt=T[0][0];d*=1+0.1*u.fs}
+ if(a.dopp&&Math.random()*100<a.dopp)T=T.concat([[T[0][0],0.5]]);
+ if(a.kritkette&&kf){const o2=L.find(y=>y!==T[0][0]&&y.hp>0);if(o2)T=T.concat([[o2,0.6]])}
+ let tot=0;
+ T.forEach(([x,m])=>{
+  if(x.hp<=0)return;
+  const h=dmgTo(x,d*m*(a.henker&&x.hp<x.mh*0.3?1.5:1),D,u);tot+=h;
+  if(a.prozent&&x.hp>0)x.hp-=x.mh*a.prozent/100;
+  if(a.frost&&Math.random()*100<a.frost)x.st=1;
+  if(a.gift){x.po=3;x.pd=d*a.gift/100}
+  if(a.brand){x.po=3;x.bd=d*a.brand/100}
+  if(x.hp>0&&x.ab.konter&&u.hp>0&&Math.random()*100<x.ab.konter)u.hp-=x.at*0.5*(1-red(A,u,x));
+  if(x.ab.dornen)u.hp-=h*x.ab.dornen/100;
+  if(x.hp<=0){
+   if(a.blut){u.hp=Math.min(u.mh,u.hp+0.2*u.mh);u.bu=Math.min(5,(u.bu||0)+1)}
+   if((a.seuche&&x.po>0)||x.bd){const nx=alive(D)[0];if(nx){nx.po=3;nx.pd=x.pd||0;nx.bd=x.bd||0}}
+  }
+ });
+ if(a.frost2&&!a.flaeche&&L.length>1){const o=L.find(y=>y!==T[0][0]&&y.hp>0);if(o&&Math.random()*100<a.frost)o.st=1}
+ if(a.vamp)u.hp=Math.min(u.mh,u.hp+tot*a.vamp/100);
+}
+function after(P,E){
+ [[P,E],[E,P]].forEach(([A,D])=>{
+  A.forEach(u=>{
+   if(u.hp>0||u.dd)return;
+   if(u.ab.rev&&u.i!==undefined&&!S.used["r"+u.i]){S.used["r"+u.i]=1;u.hp=u.mh*0.3;return}
+   const pr=alive(A).find(y=>y.ab.revA&&y.i!==undefined&&!S.used["a"+y.i]);
+   if(pr){S.used["a"+pr.i]=1;u.hp=u.mh*0.3;return}
+   u.dd=1;
+   if(u.ab.rache)alive(D).forEach(x=>{x.hp-=u.at*(1-red(D,x,u))});
+  });
+  const wh=alive(A).find(y=>y.ab.auf&&y.i!==undefined&&!S.used["w"+y.i]);
+  if(wh&&alive(A).length<=2&&A.some(x=>x.hp<=0)){S.used["w"+wh.i]=1;A.forEach(x=>{if(x.hp<=0){x.hp=x.mh*0.3;x.dd=0}})}
+ });
+}
+function sim(P,E,log){
+ const cnt=[0,0];let side=0,t=0;
+ const snap=()=>{if(log&&log.length<400)log.push({P:P.map(u=>Math.max(0,u.hp)),E:E.map(u=>Math.max(0,u.hp))})};
+ if(log)snap();
+ while(alive(P).length&&alive(E).length&&t<400){
+  const A=side?E:P,D=side?P:E,al=alive(A);
+  act(al[cnt[side]++%al.length],A,D);after(P,E);
+  if(log)snap();
+  side^=1;t++;
+ }
+ return{win:alive(E).length===0,turns:t};
+}
+const AT=0.25; // Sekunden pro Aktion im Kampf
+// Idle-Kern: hier einstellen
+const IDLE={
+ lossShare:0.4,   // Anteil der Wellen-Münzen, den eine Niederlage zahlt
+ hold:1.5,        // Pause in Sekunden, bis der neue Run nach einer Niederlage beginnt
+ maxSteps:60000   // Sicherheitsgrenze für die Offline-Rechnung
+};
+// Dorf: Gebäude kosten Material oder Münzen, die Bauzeit läuft auch offline weiter
+const DORF={
+ schmiede:{n:"Schmiede",max:25,time:60,eff:"+2 % Angriff aller Karten pro Stufe",cost:l=>({erz:Math.ceil(25*Math.pow(1.6,l))})},
+ mauer:{n:"Mauer",max:25,time:90,eff:"+2 % Leben aller Karten pro Stufe",cost:l=>({erz:Math.ceil(30*Math.pow(1.6,l))})},
+ gasthaus:{n:"Gasthaus",max:15,time:150,eff:"+2 % Heilung zwischen den Wellen pro Stufe",cost:l=>({erz:Math.ceil(20*Math.pow(1.6,l)),stoff:Math.ceil(10*Math.pow(1.6,l))})},
+ markt:{n:"Markt",max:20,time:180,eff:"+1,5 % Münzen pro Welle pro Stufe",cost:l=>({c:Math.round(4000*Math.pow(1.8,l))})},
+ archiv:{n:"Runenarchiv",max:10,time:240,eff:"+1 % seltene Karten in Mini-, Standard- und Klassen-Packs pro Stufe",cost:l=>({k:Math.ceil(2*Math.pow(1.7,l)),c:Math.round(2500*Math.pow(1.5,l))})}
+};
+// Ausrüstung: drei Teile pro Familie, drei Slots im Team, alle drei Teile einer Familie geben den Satzbonus
+const EQ={
+ bergmann:{n:"Bergmann",col:"#c98a3a",cost:{erz:40,stoff:15,c:2000},
+  p:{waffe:["Spitzhacke",{at:4}],ruestung:["Lederschurz",{hp:4}],werkzeug:["Erzwage",{gold:6}]},
+  set:{n:"Satz: Münzen +10 %, Großboss +1 Pack",gold:10,pack:1}},
+ waechter:{n:"Wächter",col:"#4f86b8",cost:{erz:60,stoff:40,c:3000},
+  p:{waffe:["Hellebarde",{at:3}],ruestung:["Plattenpanzer",{hp:6}],werkzeug:["Wetzstein",{ruest:5}]},
+  set:{n:"Satz: Rüstung +10, Leben +10 %",ruest:10,hp:10}},
+ gelehrter:{n:"Gelehrter",col:"#9b59b6",cost:{erz:40,stoff:25,k:3,c:5000},
+  p:{waffe:["Runenstab",{at:6}],ruestung:["Sternenmantel",{hp:3,ruest:2}],werkzeug:["Kristalllinse",{gold:3}]},
+  set:{n:"Satz: Angriff +10 %, Münzen +5 %",at:10,gold:5}},
+ alchemist:{n:"Alchemisten",col:"#55a879",cost:{erz:75,stoff:55,k:5,c:9000},
+  p:{waffe:["Destillierstab",{at:4,gold:2}],ruestung:["Moosmantel",{hp:5,ruest:2}],werkzeug:["Phiole der Ernte",{gold:5}]},
+  set:{n:"Satz: Heilung +10 %, Münzen +8 %",heal:10,gold:8}},
+ spinne:{n:"Spinnenjäger",col:"#7a5ca8",cost:{auge:6,fluegel:3,stoff:20,c:4000},
+  p:{waffe:["Giftstachel",{at:5}],ruestung:["Seidenpanzer",{hp:4,ruest:3}],werkzeug:["Facettenlinse",{gold:4,beute:5}]},
+  set:{n:"Satz: Angriff +8 %, Dungeon-Beute +10 %",at:8,beute:10}},
+ knochen:{n:"Knochenschmied",col:"#b8ae8c",cost:{knochen:8,schleim:4,kern:1,erz:60,c:6000},
+  p:{waffe:["Knochenkeule",{at:6}],ruestung:["Schleimschild",{hp:6,ruest:2}],werkzeug:["Golemherz",{hp:3,heal:5}]},
+  set:{n:"Satz: Leben +12 %, Rüstung +5",hp:12,ruest:5}}
+};
+// Wechselstube: fester Kurs, Münzen gegen Material
+const EXCH={
+ erz:{n:"Erz-Paket",c:1000,erz:3,get:"3 Erz"},
+ stoff:{n:"Stoff-Paket",c:1500,stoff:2,get:"2 Stoff"},
+ kristall:{n:"Kristall",c:10000,kristall:1,get:"1 Kristall"}
+};
+// Tagesaufträge: drei Aufgaben pro Tag, Belohnung Ruhm und Material
+const QPOOL=[
+ {k:"win",g:30,n:"Gewinne {g} Wellen",rew:{ruhm:1,erz:20}},
+ {k:"pack",g:15,n:"Öffne {g} Packs",rew:{ruhm:1,erz:15}},
+ {k:"build",g:1,n:"Baue ein Gebäude aus",rew:{ruhm:1,stoff:10}},
+ {k:"coins",g:3000,n:"Sammle {g} Münzen",rew:{ruhm:1,kristall:1}},
+ {k:"exch",g:3,n:"Kaufe {g}× Material",rew:{ruhm:1,erz:10}},
+ {k:"loot",g:15,n:"Sammle {g} Dungeon-Beute",rew:{ruhm:1,erz:15}},
+ {k:"lvl",g:10,n:"Verbessere {g} Kartenstufen",rew:{ruhm:1,stoff:8}},
+ {k:"trade",g:3,n:"Handle {g}× beim Händler",rew:{ruhm:1,kristall:1}},
+ {k:"craft",g:1,n:"Stelle Ausrüstung her oder verbessere sie",rew:{ruhm:1,erz:25}},
+ {k:"box",g:1,n:"Öffne eine Booster-Box",rew:{ruhm:2}}
+];
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+function newQuests(){
+ let h=0;for(const ch of today())h=(h*31+ch.charCodeAt(0))>>>0;
+ const pool=QPOOL.slice(),t=[];
+ for(let i=0;i<3;i++){const j=h%pool.length,q=pool.splice(j,1)[0],g=q.k==="coins"?Math.max(3000,Math.round((S.best||0)*500)):q.g;t.push({k:q.k,g,n:q.n.replace("{g}",g.toLocaleString("de-DE")),p:0,done:0,rew:q.rew});h=Math.floor(h/7)+17}
+ return {d:today(),t};
+}
+function qsync(){if(!S.q||S.q.d!==today())S.q=newQuests();return S.q}
+function qAdd(k,n){
+ const q=qsync(),got=[];
+ q.t.forEach(x=>{
+  if(x.k!==k||x.done)return;
+  x.p=Math.min(x.g,x.p+n);
+  if(x.p>=x.g){x.done=1;const r=x.rew;S.ruhm+=(r.ruhm||0)+psl("quest");if(r.erz)S.mat.erz+=r.erz;if(r.stoff)S.mat.stoff+=r.stoff;if(r.kristall)S.mat.kristall+=r.kristall;got.push(x.n)}
+ });
+ if(got.length)toast("Auftrag fertig: "+got.join(" · "));
+}
+const qsig=()=>{const q=qsync();return q.d+"|"+q.t.map(x=>x.p+(x.done?"d":"")).join(",")};
+const DUNGEON_CARD_COST = 5;
+function nextGoal(){
+ if(S.best<40)return "Welle 40 für Dungeon-Scherben";
+ const d=POOL.filter(c=>c.r==="d").find(c=>!S.cards[c.id]);
+ if(d)return "Dungeon-Karte freischalten ("+DUNGEON_CARD_COST+" Scherben)";
+ const b=Object.keys(DORF).find(k=>S.dorf[k]<DORF[k].max);
+ if(b)return DORF[b].n+" ausbauen";
+ return "Rekord verbessern (Welle "+S.best+")";
+}
+// Sammlung: volle Klasse gibt einen festen Bonus
+let colN=-1,colC={at:0,hp:0,krit:0,heal:0,full:{}};
+function colB(){
+ const n=Object.keys(S.cards).length;
+ if(n===colN)return colC;
+ const tot={},own={};
+ POOL.forEach(c=>{if(c.r==="d")return;tot[c.cl]=(tot[c.cl]||0)+1;if(S.cards[c.id])own[c.cl]=(own[c.cl]||0)+1});
+ const b={at:0,hp:0,krit:0,heal:0,full:{}};
+ for(const k in tot)if((own[k]||0)>=tot[k]){b.full[k]=1;if(k==="k")b.at=5;else if(k==="m")b.krit=5;else if(k==="w")b.hp=5;else b.heal=5}
+ colN=n;colC=b;return b;
+}
+// Eingreifen im Run: drei Fähigkeiten, wirken auf die nächste Welle
+const RUNB={
+ heal:{n:"Heilen",cd:60,v:0.35,eff:"+35 % Leben"},
+ atk:{n:"Verstärkung",cd:120,v:0.5,eff:"+50 % Angriff"},
+ prot:{n:"Schutz",cd:90,v:30,eff:"+30 % Rüstung"}
+};
+function useRun(id){const B=RUNB[id];if(!B||!runActive())return false;const t=Date.now();if((S.cd[id]||0)>t)return false;S.cd[id]=t+B.cd*1000*Math.max(0.5,1-0.08*psl("cd"));S.boost[id]=B.v;return true}
+function eqB(){
+ const o={at:0,hp:0,ruest:0,gold:0,pack:0,heal:0,beute:0},cnt={};
+ (S.eq||[]).forEach(k=>{
+  if(!k)return;const q=k.split(":"),D=EQ[q[0]];if(!D||!D.p[q[1]]||!S.craft[k])return;
+  const it=D.p[q[1]][1],lm=1+0.15*((S.eqlv||{})[k]||0);for(const b in it)o[b]=(o[b]||0)+Math.round(it[b]*lm*10)/10;
+  cnt[q[0]]=(cnt[q[0]]||0)+1;
+  if(cnt[q[0]]===3)for(const b in D.set)if(b!=="n")o[b]=(o[b]||0)+D.set[b];
+ });
+ return o;
+}
+const gain=(e,s,k)=>{if(e)S.mat.erz+=e;if(s)S.mat.stoff+=s;if(k)S.mat.kristall+=k};
+function beuteSum(){let n=0;((S.run&&S.run.team)||S.team||[]).forEach(id=>{const c=POOL[id];if(c)n+=abl(c).beute||0});return n}
+let BATTLE=null;
+const runActive=()=>!!(S.run&&S.run.team&&S.run.team.length);
+function startRun(){
+ if(runActive()||!S.team.length)return false;
+ S.run={team:S.team.slice(),back:Object.assign({},S.back),lv:{}};
+ S.run.team.forEach(id=>{if(S.cards[id])S.run.lv[id]=S.cards[id].lv});
+ S.wave=startWave();S.th=null;S.used={};S.pend=null;S.prog=0;S.hold=0;
+ return true;
+}
+function endRun(){
+ if(!runActive())return;
+ S.runEnd={wave:S.wave,best:S.best};
+ S.run=null;S.wave=1;S.th=null;S.used={};S.pend=null;S.prog=0;S.hold=0;BATTLE=null;
+}
+// Team- und Stufen-Änderungen gelten ab der nächsten Welle: der Run übernimmt sie beim Wellenstart
+function syncRun(){
+ const R=S.run;if(!S.team.length)return;
+ const ch=S.team.join("|")!==R.team.join("|")||S.team.some(id=>!!S.back[id]!==!!R.back[id]);
+ R.team=S.team.slice();R.back=Object.assign({},S.back);R.lv={};
+ R.team.forEach(id=>{if(S.cards[id])R.lv[id]=S.cards[id].lv});
+ if(ch)S.th=null;
+}
+// quiet: kein Kampfprotokoll bauen (fuer die Offline-Rechnung, spart Zeit und Speicher)
+function fight(quiet){
+ if(!runActive())return;
+ syncRun();
+ const w=S.wave,bm=buffs(S.run.team),R=S.run;
+ if(!S.used)S.used={};
+ const P=R.team.map((id,i)=>{const u=mkU(POOL[id],bm,i,R.back[id]);if(S.th)u.hp=u.mh*S.th[i];if(u.hp<=0)u.dd=1;return u});
+ const ch=chalOf();if(ch&&ch.glass)P.forEach(u=>{u.at*=1.3;u.hp*=0.7;u.mh*=0.7});
+ const E=foes(w),log=quiet?null:[];
+ if(S.boost.heal)P.forEach(u=>{if(u.hp>0)u.hp=Math.min(u.mh,u.hp+u.mh*S.boost.heal)});
+ if(S.boost.atk)P.forEach(u=>u.at*=1+S.boost.atk);
+ if(S.boost.prot)P.forEach(u=>{u.ab=Object.assign({},u.ab,{ruest:(u.ab.ruest||0)+S.boost.prot})});
+ S.boost={heal:0,atk:0,prot:0};
+ const md=modOf(w);if(md&&md.k==="sturm")P.forEach(u=>u.at*=1.2);
+ const r=sim(P,E,log);
+   S.pend={w,win:r.win,dur:Math.max(1,r.turns*AT*(1-0.08*skl("fast"))*speedMult()+0.5),th:P.map(u=>u.hp>0?Math.min(1,u.hp/u.mh+(0.25+0.04*skl("heal")+0.02*skl("herb")+0.02*skl("medic")+0.02*S.dorf.gasthaus+(S.big.wiedergeburt?0.2:0)+(colB().heal+eqB().heal)/100+healBonus())*(ch&&ch.heal?ch.heal:1)):0)};
+ if(!quiet)BATTLE={key:(BATTLE?BATTLE.key+1:1),w,win:r.win,log,E:E.map(u=>({n:u.n,mh:u.mh,boss:!!u.boss})),P:P.map((u,i)=>({n:u.n,mh:u.mh,r:POOL[R.team[i]].r}))};
+}
+function resolve(){
+ const p=S.pend,w=p.w;S.pend=null;const e=eqB(),bt=beuteSum(),dex=1+0.015*S.dorf.markt,md=modOf(w);
+ if(p.win){
+  const gb=w%20===0,mb=!gb&&w%5===0;
+  const c=Math.round((3+w*2+(gb?100:0))*(1+0.05*skl("loot")+0.03*skl("fortune"))*(1+0.05*(S.prestige||0))*dex*(1+e.gold/100+bt/100)*(md&&md.k==="gold"?2:1)*goldMult()*(chalOf()?chalOf().gold:1)*(gb||mb?1+0.1*psl("boss"):1));
+  S.coins+=c;if(gb)S.packs++;if(mb)S.mini++;
+  qAdd("coins",c);qAdd("win",1);
+  if(mb)gain(1+Math.floor(skl("salvage")/2)+psl("mat"),0,0);if(gb)gain(3+Math.floor(skl("salvage")/2)+psl("mat"),1+Math.floor(skl("salvage")/3),0);if(w%100===0)gain(0,0,1);
+  if(w>=40&&w%10===0&&w>S.best)S.sherb=(S.sherb||0)+1;
+  if(gb&&e.pack)S.packs++;
+  dropLoot(w,gb?2:mb?1:0);
+  S.best=Math.max(S.best,w);S.wave++;S.th=p.th;
+  S.last={w:1,f:w,c,p:gb,m:mb};
+ }else{
+  // Niederlage zahlt anteilig und startet automatisch einen neuen Run ab Welle 1
+  const c=Math.round((3+w*2)*IDLE.lossShare*(1+0.05*skl("loot")+0.03*skl("fortune"))*(1+0.05*(S.prestige||0))*dex*(1+e.gold/100+bt/100)*goldMult()*(1+0.1*psl("loss")));
+  S.coins+=c;S.best=Math.max(S.best,w-1);qAdd("coins",c);
+  S.last={w:0,f:w,c,p:false,m:false};
+  S.wave=startWave();S.th=null;S.used={};S.prog=0;S.hold=IDLE.hold;
+ }
+ const rb=Math.floor(S.best/5);
+ if(rb>(S.rbest||0)){S.ruhm=(S.ruhm||0)+rb-(S.rbest||0);S.rbest=rb}
+}
+// Rechnet Zeit ab. Läuft über beliebig viele Runs weiter: bei Niederlage neu ab Welle 1.
+// Gibt zurueck, wie viele Wellen und Runs in dieser Zeit gelaufen sind.
+function advance(dt){
+ const st={waves:0,runs:0};
+ if(!runActive())return st;
+ let t=dt;
+ for(let n=0;n<IDLE.maxSteps;n++){
+  if(!runActive())break;
+  if(S.hold>0){if(t<S.hold){S.hold-=t;return st}t-=S.hold;S.hold=0}
+  if(!S.pend){fight(t>3);S.prog=0}
+  if(!S.pend)break;
+  const left=S.pend.dur-S.prog;
+  if(t<left){S.prog+=t;break}
+  t-=left;S.prog=S.pend.dur;
+  const win=S.pend.win;resolve();st.waves++;if(!win)st.runs++;
+ }
+ return st;
+}
+function roll(m){
+ const x=Math.random()*100,b=rareBonus(),r=m?(x<1?"e":x<15+b?"r":"c"):(x<1?"l":x<8?"e":x<30+b?"r":"c"),L=POOL.filter(c=>c.r===r);
+ return L[Math.floor(Math.random()*L.length)];
+}
+const SKM={
+ war:{n:"Kriegsschule",max:10,base:50},tough:{n:"Zähigkeit",max:10,base:50},heal:{n:"Feldlazarett",max:5,base:80},
+ herb:{n:"Kräuterkunde",max:5,base:80},luck:{n:"Sammlerglück",max:5,base:100},rich:{n:"Reiche Packs",max:2,base:150},second:{n:"Zweite Chance",max:5,base:80},
+ loot:{n:"Beutegier",max:10,base:40},store:{n:"Vorratslager",max:5,base:60},fast:{n:"Schnelle Hände",max:5,base:100},
+ pioneer:{n:"Wegkundig",max:5,base:100},weapon:{n:"Klingenlehre",max:5,base:90},vital:{n:"Robuste Rüstung",max:5,base:90},
+ medic:{n:"Feldküche",max:5,base:90},fortune:{n:"Schatzkunde",max:5,base:110},salvage:{n:"Bergung",max:5,base:100},
+ haendler:{n:"Feilscher",max:5,base:90},plunder:{n:"Plünderer",max:5,base:90},feinschmied:{n:"Feinschmied",max:5,base:100},
+ scharf:{n:"Scharfblick",max:5,base:120},panzer:{n:"Panzerung",max:5,base:120}
+};
+// Skillbaum: drei Zweige, kleine Knoten (Münzen) und große Knoten (Material + Ruhm)
+const TREE=[
+{n:"Kampf",col:"#e05a4f",nodes:["war","weapon","scharf","tough","vital","panzer","heal","herb","medic","fast","wiedergeburt"]},
+{n:"Reichtum",col:"#e0a020",nodes:["loot","fortune","haendler","plunder","rich","luck","second"]},
+{n:"Werkstatt",col:"#4f86b8",nodes:["store","pioneer","salvage","feinschmied","bauleiter","schmiedekunst"]}
+];
+const BIG={
+ wiedergeburt:{n:"Wiedergeburt",req:["war",5],cost:{erz:300,ruhm:3},eff:"Team startet jede Welle mit +20 % Leben"},
+ bauleiter:{n:"Bauleiter",req:["store",3],cost:{erz:300,ruhm:2},eff:"Bauzeit im Dorf −20 %"},
+ schmiedekunst:{n:"Schmiedekunst",req:["store",2],cost:{stoff:40,ruhm:2},eff:"Ausrüstung kostet 15 % weniger Material"}
+};
+const SKD={war:"+3 % Angriff",weapon:"+2 % Angriff",tough:"+3 % Leben",vital:"+2 % Leben",heal:"+4 % Heilung",herb:"+2 % Heilung nach jeder Welle",medic:"+2 % Heilung zwischen Wellen",luck:"+1 % selten",rich:"Pack +1 Karte",second:"3 % doppelt",loot:"+5 % Münzen",fortune:"+3 % Münzen pro Welle",store:"+1 h offline",pioneer:"+30 Min. Offline-Zeit",salvage:"+1 Erz je 2 Stufen; Großboss: +1 Stoff je 3",fast:"−8 % Aktionszeit",haendler:"Händler und Wechselstube −4 %",plunder:"+4 % Chance auf Dungeon-Beute",feinschmied:"Herstellen und Verbessern −5 %",scharf:"+1 % Krit-Chance für Karten mit Krit",panzer:"+1 Rüstung fürs Team"};
+function buyBig(id){
+ const B=BIG[id];if(!B||S.big[id])return false;
+ if(skl(B.req[0])<B.req[1]||!canPay(B.cost))return false;
+ const c=B.cost;if(c.erz)S.mat.erz-=c.erz;if(c.stoff)S.mat.stoff-=c.stoff;if(c.k)S.mat.kristall-=c.k;if(c.ruhm)S.ruhm-=c.ruhm;
+ S.big[id]=1;return true;
+}
+function respecCost(){let c=0;for(const id in S.sk){if(!SKM[id])continue;for(let l=0;l<S.sk[id];l++)c+=Math.ceil(SKM[id].base*Math.pow(1.6,l))}return c}
+function respec(){
+ const c=Math.round(respecCost()*0.8);S.coins+=c;
+ for(const id in S.sk)S.sk[id]=0;
+ for(const k in S.big){const B=BIG[k];if(!B)continue;if(B.cost.erz)S.mat.erz+=B.cost.erz;if(B.cost.stoff)S.mat.stoff+=B.cost.stoff;if(B.cost.k)S.mat.kristall+=B.cost.k;if(B.cost.ruhm)S.ruhm+=B.cost.ruhm}
+ S.big={};
+ return c;
+}
+const skl=id=>S.sk[id]||0;
+const skCost=id=>Math.ceil(SKM[id].base*Math.pow(1.6,skl(id)));
+const pcnt=m=>m?3+(skl("rich")>=1?1:0):5+(skl("rich")>=2?1:0);
+const dupGain=()=>Math.random()<0.03*skl("second")+0.02*psl("dup")?2:1;
+function skBuy(id){const c=skCost(id);if(skl(id)<SKM[id].max&&S.coins>=c){S.coins-=c;S.sk[id]=skl(id)+1;return true}return false}
+const CAPS={c:250,r:250,e:500,l:1000,d:250},RK={c:25,r:25,e:50,l:100,d:50};
+// Fähigkeiten pro Karte: "Basis,Basis,.../Stufe-50-Fähigkeit", Zahl = Wert (Prozent), ohne Zahl = Fähigkeit ohne Wert
+const RAW={"Dieb":"krit:30,hint/krit:45","Schattenklinge":"krit:20,kritd:350/durch","Gauner":"prozent:6,krit:20/prozent:4","Meisterdieb":"krit:30,kritkette,hint/henker","Raufbold":"bers/vamp:15","Kriegsfürst":"bers,vamp:30,ruest:15,blut/rache","Jäger":"zufall/krit:20","Waldläufer":"zufall,dopp:25/fokus","Scharfschütze":"schwach,krit:30,durch/henker",
+"Funkenmagier":"flaeche:40/brand:40","Flammenhexe":"flaeche:50,brand:40/krit:20","Infernomagier":"flaeche:60,gift:40,brand:40/seuche","Erzmagier":"flaeche:70,brand:40,krit:25,meteor/durch","Frostlehrling":"frost:25/flaeche:30","Eismagier":"frost:30,flaeche:30/ruest:15","Eiskönigin":"frost:35,flaeche:40,durch/frost2","Knochenrufer":"vamp:30/rache","Nekromant":"vamp:30,rev/gift:60","Gewitterlehrling":"kette:40/frost:20","Blitzmagier":"kette:40,krit:20/frost:25","Sturmbeschwörer":"kette:40,kx,frost:25,durch/dopp:20",
+"Knappe":"schild:15,ruest:15/konter:20","Ritter":"ruest:20,konter:25/dornen:10","Ordensritter":"ruest:25,konter:30,dornen:15/opfer","Drachenritter":"ausweich:15,ruest:20,rache,atem/rev","Novize":"auras:10/gheal:15","Paladin":"auras:10,gheal:25/ruest:15","Wachposten":"spott:30/konter:20","Schildwall":"spott:30,opfer/dornen:15","Bollwerk":"spott:40,opfer,schild:25,dornen:20/rev",
+"Kräuterfrau":"heal1:35,selfhp:15/reinigen:30","Heilerin":"heal:14/auras:5","Erzpriester":"heal:10,heilschaden:25/revA","Weltenheiler":"heal:18,gheal:35,auras:10,auf/auraa:10","Straßenmusiker":"auraa:10,beute:3/heal:5","Barde":"auraa:15,auras:5/frost:15","Giftmischer":"gift:60/seuche","Alchemist":"gift:80,seuche/gheal:20","Meisteralchemist":"gift:100,seuche,durch/auraa:10","Runenwächter":"schild:30,ruest:20/rev","Gruftmagier":"flaeche:60,brand:50/seuche","Dungeon-Schmied":"beute:6,auraa:15/heal:10","Wächterfürst":"konter:40,dornen:25/rache",
+"Söldner":"bers,ruest:10/konter:15","Gladiator":"krit:20,dopp:15/henker","Arenaheld":"bers,vamp:25,konter:20/rache",
+"Schneefee":"frost:20,heal:5/frost2","Gletscherhexe":"frost:30,flaeche:35/durch","Frostfürst":"frost:35,flaeche:45,durch/frost2",
+"Stahlwache":"ruest:20,konter:10/konter:20","Bastion":"spott:25,ruest:25/opfer","Eisenkoloss":"spott:35,schild:30,konter:20/dornen:20",
+"Späher":"zufall,krit:15/fokus","Trommler":"auraa:10,heal:5/auras:10","Kriegssänger":"auraa:15,bers,dopp:15/rache",
+"Sonnenklinge":"krit:30,kritd:300/hint","Eisenherz":"ruest:30,opfer,schild:20/rache",
+"Sternenrufer":"flaeche:60,meteor,krit:20/durch","Aschenfürst":"brand:70,seuche,flaeche:40/meteor",
+"Titanenwacht":"spott:35,schild:35,ruest:25/opfer","Dornenkönig":"konter:35,dornen:30,ruest:20/rache",
+"Mondheilerin":"heal:20,auf,gheal:20/revA","Seelenweber":"gheal:25,revA,auras:10/auf",
+"Drachenjäger":"zufall,dopp:35,henker/krit:30","Waldorakel":"heal:12,auraa:12,rev/auras:20",
+"Schattenspinne":"krit:25,gift:50,hint/kritkette","Knochenhexer":"vamp:25,flaeche:40,rev/seuche","Gruftritter":"ruest:20,vamp:15,konter:15/rache",
+"Netzweberin":"frost:25,gift:50/seuche","Golembrecher":"bers,prozent:6,ruest:20,blut/durch"};
+const AN={hint:"Hinterhalt",zufall:"Zufallsziel",schwach:"Schwächstes Ziel",krit:v=>"Krit "+v+" %",dopp:v=>"Doppelschlag "+v+" %",fokus:"Fokus",durch:"Durchschlag",henker:"Henker",bers:"Berserker",flaeche:v=>"Fläche "+v+" %",kette:"Kettenblitz",kx:"Kettenblitz +1 Ziel",vamp:v=>"Vampirismus "+v+" %",frost:v=>"Frost "+v+" %",frost2:"Frost auf 2 Ziele",gift:v=>"Gift "+v+" %",brand:v=>"Brand "+v+" %",seuche:"Seuche",ruest:v=>"Rüstung "+v+" %",spott:v=>"Spott ("+v+" % weniger Schaden)",konter:v=>"Konter "+v+" %",dornen:v=>"Dornen "+v+" %",opfer:"Opferschutz",rache:"Rache",rev:"Wiederbelebung",revA:"Wiederbelebung eines Verbündeten",heal:v=>"Heilung Team "+v+" %",gheal:v=>"Gezielte Heilung "+v+" %",auraa:v=>"Aura Angriff "+v+" %",auras:v=>"Aura Schutz "+v+" %",blut:"Blutrausch",meteor:"Meteor (alle 4 Aktionen)",atem:"Drachenatem (alle 5 Aktionen)",auf:"Auferstehung",heal1:v=>"Einzelheilung "+v+" %",heilschaden:v=>"Heilschaden "+v+" %",kritd:v=>"Krit-Schaden x"+(v/100),prozent:v=>"Prozent-Schaden "+v+" %",ausweich:v=>"Ausweichen "+v+" %",reinigen:v=>"Reinigung "+v+" %",schild:v=>"Schild "+v+" %",beute:v=>"Beute +"+v+" % Münzen",selfhp:v=>"Eigenes Leben +"+v+" %",kritkette:"Krit trifft zwei Ziele"};
+const BOOL=new Set(["hint","zufall","schwach","fokus","durch","henker","bers","seuche","opfer","rache","rev","revA","blut","meteor","atem","auf","kx","frost2","kritkette"]);
+// Rolle jeder Karte: eine Signatur pro Karte
+const ROLE={"Dieb":"Krit-Chance","Schattenklinge":"Krit-Schaden","Gauner":"Prozent-Schaden","Meisterdieb":"Krit-Kette","Raufbold":"Berserker","Kriegsfürst":"Blutrausch","Jäger":"Zufallsziel","Waldläufer":"Doppelschlag","Scharfschütze":"Henker","Funkenmagier":"Fläche","Flammenhexe":"Brand","Infernomagier":"Brand und Gift","Erzmagier":"Meteor","Frostlehrling":"Frost","Eismagier":"Frost und Fläche","Eiskönigin":"Frost auf zwei","Knochenrufer":"Vampir","Nekromant":"Wiederbelebung","Gewitterlehrling":"Kettenblitz","Blitzmagier":"Kette und Krit","Sturmbeschwörer":"Kette und Durchschlag","Knappe":"Schild","Ritter":"Konter","Ordensritter":"Dornen","Drachenritter":"Ausweichen","Novize":"Aura Schutz","Paladin":"Aura und Heilung","Wachposten":"Spott","Schildwall":"Spott und Opferschutz","Bollwerk":"Schild und Spott","Kräuterfrau":"Einzelheiler","Heilerin":"Gruppenheiler","Erzpriester":"Heilschaden","Weltenheiler":"Gruppenheilung und Auferstehung","Straßenmusiker":"Beute","Barde":"Aura Angriff","Giftmischer":"Gift","Alchemist":"Seuche","Meisteralchemist":"Gift und Durchschlag","Runenwächter":"Schildwand","Gruftmagier":"Brand auf alle","Dungeon-Schmied":"Beute","Wächterfürst":"Konter und Dornen","Schattenspinne":"Gift aus dem Hinterhalt","Knochenhexer":"Fläche und Wiederbelebung","Gruftritter":"Rüstung und Vampir","Netzweberin":"Frost und Gift","Golembrecher":"Berserker gegen Bosse","Söldner":"Berserker mit Rüstung","Gladiator":"Krit und Doppelschlag","Arenaheld":"Blutdurst und Konter","Schneefee":"Frost und Heilung","Gletscherhexe":"Frost und Fläche","Frostfürst":"Froststurm","Stahlwache":"Rüstung und Konter","Bastion":"Spott und Rüstung","Eisenkoloss":"Schild und Spott","Späher":"Zufallsziel und Krit","Trommler":"Aura Angriff","Kriegssänger":"Aura und Doppelschlag","Sonnenklinge":"Krit-Schaden","Eisenherz":"Opferschutz","Sternenrufer":"Meteor","Aschenfürst":"Brand und Seuche","Titanenwacht":"Spott und Schild","Dornenkönig":"Konter und Dornen","Mondheilerin":"Gruppenheilung und Auferstehung","Seelenweber":"Wiederbelebung","Drachenjäger":"Doppelschlag und Henker","Waldorakel":"Heilung und Auren"};
+const CD={};for(const n in RAW){const q=RAW[n].split("/"),pr=t=>{const x=t.split(":");return[x[0],x[1]?+x[1]:1]};CD[n]={b:q[0].split(",").map(pr),s:q[1]?pr(q[1]):null}}
+function abl(c,lv){
+ lv=lv||Math.max(1,lvOf(c.id));const D=CD[c.n],o={};
+ const mm=lv>=100?2:lv>=25?1.5:1,mx=lv>=CAPS[c.r]?1.25:1,main=D.b[0][0];
+ const add=(k,v,im)=>{if(BOOL.has(k))o[k]=1;else o[k]=(o[k]||0)+v*(im?mm:1)*mx};
+ D.b.forEach((x,i)=>add(x[0],x[1],i===0));
+ if(lv>=50&&D.s)add(D.s[0],D.s[1],false);
+ if(BOOL.has(main)&&lv>=25)o.ba=lv>=100?0.3:0.15;
+ if(o.krit)o.krit=Math.min(75,o.krit);
+ return o;
+}
+const abName=(k,v)=>typeof AN[k]==="function"?AN[k](Math.round(v)):(AN[k]||k);
+function abHtml(c,lv){
+ const D=CD[c.n],o=abl(c,lv),main=D.b[0][0];let h=ROLE[c.n]?`<div class="d">Rolle: ${ROLE[c.n]}</div>`:"";
+ Object.keys(o).filter(k=>k!=="ba").forEach(k=>{h+=`<div class="d">- ${abName(k,o[k])}${k===main&&lv>=25?" (verstärkt)":""}</div>`});
+ if(D.s&&lv<50)h+=`<div class="d">ab Stufe 50: ${abName(D.s[0],D.s[1])}</div>`;
+ const nx=[25,50,100,CAPS[c.r]].find(x=>x>lv);
+ if(nx)h+=`<div class="d">Nächster Meilenstein: Stufe ${nx}</div>`;
+ return h;
+}
+
+const lvf=lv=>lv<=10?1+0.15*(lv-1):2.35+0.03*(lv-10);
+function lvCost(c){const n=S.cards[c.id].lv;if(c.r==="d")return{s:n,d:0,g:0};return n<10?{d:n,g:0}:{d:1,g:n*RK[c.r]}}
+function canUp(c){const cd=S.cards[c.id];if(!cd||cd.lv>=CAPS[c.r])return false;const k=lvCost(c);return c.r==="d"?S.sherb>=k.s:cd.dup>=k.d&&S.coins>=k.g}
+function lvUp(id){const c=POOL[id],cd=S.cards[id];if(!canUp(c))return;const k=lvCost(c);if(c.r==="d")S.sherb-=k.s;else cd.dup-=k.d;S.coins-=k.g;cd.lv++;qAdd("lvl",1)}
+function upgradeCards(ids,maximum){let n=0;if(!maximum){for(const id of ids)if(S.cards[id]&&canUp(POOL[id])){lvUp(id);n++}return n}let changed=true;while(changed){changed=false;for(const id of ids)if(S.cards[id]&&canUp(POOL[id])){lvUp(id);n++;changed=true}}return n}
+function upgradeTeam(maximum=false){return upgradeCards(S.team.slice(),maximum)}
+function toggle(id){
+ const i=S.team.indexOf(id);
+ if(i>=0&&runActive()&&S.team.length<=1){toast("Mindestens eine Karte muss im Team bleiben.");return}
+ if(i>=0){S.team.splice(i,1);delete S.back[id]}
+ else{if(S.team.length>=maxT()){delete S.back[S.team[0]];S.team.shift()}addT(id)}
+}
+
+// ===== Anzeige (neue Oberfläche) =====
+const $ = id => document.getElementById(id);
+const set = (el, t) => { if (el && el.textContent !== t) el.textContent = t };
+const CONT = { k: "#e05a4f", m: "#4f86b8", w: "#c8a24a", u: "#57d36b" };
+const DP = { c: 2, r: 6, e: 20, l: 80, d: 0 };
+const SLOTC = [2000, 8000];
+
+// kurze Zahlen: 120 k, 1,2 M
+function fmt(n) {
+  n = Math.floor(n || 0);
+  if (n < 100000) return n.toLocaleString("de-DE");
+  const u = [[1e12, "T"], [1e9, "Mrd"], [1e6, "M"], [1e3, "k"]];
+  for (const [v, s] of u) if (n >= v) { const x = n / v; return (x < 10 ? x.toFixed(1).replace(".", ",") : String(Math.floor(x))) + " " + s }
+  return String(n);
+}
+
+// ===== Pixel-Motive 16x16 =====
+// . leer, # Umriss, o Fläche (Klassenfarbe), + Licht
+const PIX = {
+  dolch: [
+    "................", ".......##.......", "......#++#......", "......#+o#......",
+    "......#oo#......", "......#oo#......", "......#oo#......", "......#oo#......",
+    "......#oo#......", "......#oo#......", "...#oooooooo#...", "......#oo#......",
+    "......#oo#......", "......#oo#......", ".......##.......", "................"
+  ],
+  kreuz: [
+    "................", "......####......", "......#oo#......", "......#oo#......",
+    "..####oooo####..", "..#oooooooooo#..", "..#oooooooooo#..", "..####oooo####..",
+    "......#oo#......", "......#oo#......", "......####......", "................",
+    "................", "................", "................", "................"
+  ],
+  schild: [
+    "................", "..############..", "..#oooooooooo#..", "..#o+oooooo+o#..",
+    "..#oooooooooo#..", "..#oooooooooo#..", "..#oooooooooo#..", "...#oooooooo#...",
+    "....#oooooo#....", ".....#oooo#.....", "......#oo#......", ".......##.......",
+    "................", "................", "................", "................"
+  ],
+  platte: [
+    "................", "...##########...", "..#oooooooooo#..", "..#o+oooooo+o#..",
+    "..#oooooooooo#..", "..#oo######oo#..", "..#ooo####ooo#..", "..#oooooooooo#..",
+    "...#oooooooo#...", "....########....", "................", "................",
+    "................", "................", "................", "................"
+  ],
+  tropfen: [
+    "................", ".......#........", "......#o#.......", "......#o#.......",
+    ".....#ooo#......", "....#ooooo#.....", "....#ooooo#.....", "...#ooooooo#....",
+    "...#o+ooooo#....", "...#ooooooo#....", "....#ooooo#.....", ".....#ooo#......",
+    "......###.......", "................", "................", "................"
+  ],
+  flamme: [
+    "................", ".......#........", "......#o#.......", "......#o#.......",
+    ".....#ooo#......", ".....#o+o#......", "....#oo+oo#.....", "....#ooooo#.....",
+    "...#oo+oooo#....", "...#ooooooo#....", "....#ooooo#.....", ".....#ooo#......",
+    "......###.......", "................", "................", "................"
+  ],
+  explosion: [
+    "................", ".......##.......", "..#....oo....#..", "...#...oo...#...",
+    "....#..oo..#....", "..###oooooo###..", "..#oooooooooo#..", "..#oo+oooo+oo#..",
+    "..###oooooo###..", "....#..oo..#....", "...#...oo...#...", "..#....oo....#..",
+    ".......##.......", "................", "................", "................"
+  ],
+  blitz: [
+    "................", ".......####.....", "......#ooo#.....", "......#ooo#.....",
+    ".....#ooo#......", ".....#ooo#......", "....#oooo###....", "....######oo#...",
+    "........#oo#....", ".......#oo#.....", "......#oo#......", "......#oo#......",
+    ".....#oo#.......", ".....#oo#.......", ".....##.........", "................"
+  ],
+  flocke: [
+    "................", ".......##.......", "..#....##....#..", "...#...##...#...",
+    "....#..##..#....", ".....#.##.#.....", "......####......", "..############..",
+    "......####......", ".....#.##.#.....", "....#..##..#....", "...#...##...#...",
+    "..#....##....#..", ".......##.......", "................", "................"
+  ],
+  zahn: [
+    "................", "................", "...####..####...", "..#oooo#.#oooo#.",
+    "..#oooo#.#oooo#.", "..#oooo#.#oooo#.", "..#oooo#.#oooo#.", "...#oo#...#oo#..",
+    "....##.....##...", "................", "................", "................",
+    "................", "................", "................", "................"
+  ],
+  stacheln: [
+    "................", "...#...#...#....", "..#o#.#o#.#o#...", "..#o#.#o#.#o#...",
+    ".#ooo#ooo#ooo#..", ".#############..", "..###########...", "................",
+    "................", "................", "................", "................",
+    "................", "................", "................", "................"
+  ],
+  turm: [
+    "................", "...##..##..##...", "...##########...", "...#oooooooo#...",
+    "...#oooooooo#...", "...#oo####oo#...", "...#oo#..#oo#...", "...#oo#..#oo#...",
+    "...#oo####oo#...", "...#oooooooo#...", "...##########...", "................",
+    "................", "................", "................", "................"
+  ],
+  muenze: [
+    "................", "....########....", "..##oooooooo##..", "..#oo+ooooo+o#..",
+    ".#oooooooooooo#.", ".#oooo####oooo#.", ".#oooo#oo#oooo#.", ".#oooo####oooo#.",
+    ".#oooooooooooo#.", "..#oooooooooo#..", "..##oooooooo##..", "....########....",
+    "................", "................", "................", "................"
+  ],
+  feder: [
+    "................", "...........###..", "..........#ooo#.", ".........#ooo#..",
+    "........#ooo#...", ".......#ooo#....", "......#ooo#.....", ".....#ooo#......",
+    "....#ooo#.......", "...#ooo#........", "..#ooo#.........", ".#ooo#..........",
+    ".#oo#...........", "##..............", "................", "................"
+  ],
+  pfeil: [
+    "................", ".......##.......", "......#oo#......", ".....#oooo#.....",
+    "....#oooooo#....", "...#oooooooo#...", "..#oooooooooo#..", "......#oo#......",
+    "......#oo#......", "......#oo#......", "......#oo#......", "......####......",
+    "................", "................", "................", "................"
+  ],
+  fahne: [
+    "................", "..#.............", "..#########.....", "..#ooooooo#.....",
+    "..#ooooooo#.....", "..#ooooooo#.....", "..#########.....", "..#.............",
+    "..#.............", "..#.............", "..#.............", ".##.............",
+    "................", "................", "................", "................"
+  ]
+};
+const pixCache = {};
+function pixUrl(name, col) {
+  const key = name + "|" + col;
+  if (pixCache[key]) return pixCache[key];
+  const g = PIX[name] || [];
+  let r = "";
+  for (let y = 0; y < g.length; y++) {
+    const row = g[y] || "";
+    for (let x = 0; x < row.length; x++) {
+      const ch = row[x];
+      if (ch === "." || ch === " ") continue;
+      const f = ch === "#" ? "#0a0f1f" : ch === "+" ? "#ffffff" : col;
+      r += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + f + '"/>';
+    }
+  }
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">' + r + "</svg>";
+  pixCache[key] = "data:image/svg+xml," + encodeURIComponent(svg);
+  return pixCache[key];
+}
+const ART = {
+  krit: "dolch", kritd: "dolch", kritkette: "dolch", prozent: "dolch", henker: "dolch",
+  heal: "kreuz", heal1: "kreuz", gheal: "kreuz", heilschaden: "kreuz",
+  schild: "schild",
+  ruest: "platte", auras: "platte", selfhp: "platte",
+  gift: "tropfen", seuche: "tropfen", reinigen: "tropfen",
+  brand: "flamme",
+  flaeche: "explosion", meteor: "explosion", atem: "explosion",
+  kette: "blitz", kx: "blitz",
+  frost: "flocke", frost2: "flocke",
+  vamp: "zahn",
+  konter: "stacheln", dornen: "stacheln",
+  spott: "turm", opfer: "turm",
+  beute: "muenze", gold: "muenze",
+  rev: "feder", revA: "feder", auf: "feder", ausweich: "feder",
+  durch: "pfeil", zufall: "pfeil", hint: "pfeil", schwach: "pfeil", fokus: "pfeil", dopp: "pfeil",
+  auraa: "fahne", bers: "fahne", blut: "fahne", rache: "fahne"
+};
+function artOf(c) { const a = abl(c); for (const k in a) if (ART[k]) return ART[k]; return null }
+function pic(c) {
+  if (SPRITES[c.id]) return '<img src="' + SPRITES[c.id] + '" alt="">';
+  const m = artOf(c);
+  if (m) return '<img src="' + pixUrl(m, CONT[c.cl]) + '" alt="">';
+  return '<span class="ltr" style="background:' + RC[c.r] + '">' + c.n[0] + "</span>";
+}
+
+let sel = null, fl = "all";
+
+function tile(c, tag) {
+  const cd = S.cards[c.id];
+  const rt = 'data-r="' + c.r + '"';
+  if (!cd) return '<div class="karte lock" ' + rt + '><span class="pic"><span class="stripe" style="background:' + RC[c.r] + '"></span><span class="ltr" style="background:#26304f">?</span></span><span class="nm">???</span><span class="rl">' + RN[c.r] + "</span></div>";
+  return '<button class="karte' + (sel === c.id ? " sel" : "") + (S.team.includes(c.id) ? " on" : "") + '" data-id="' + c.id + '" ' + rt +
+    '><span class="pic"><span class="stripe" style="background:' + RC[c.r] + '"></span>' + pic(c) + '<span class="lv">' + cd.lv + "</span></span>" +
+    '<span class="nm">' + c.n + '</span><span class="rl">' + (tag || ROLE[c.n] || CL[c.cl][0]) + "</span></button>";
+}
+
+// ===== Start =====
+function teamStats(ids) {
+  const bm = buffs(ids); let at = 0, hp = 0;
+  (ids || S.team).forEach(id => { const c = POOL[id]; if (!c) return; const b = base(c, lvRun(c.id)), m = bm.cm[c.cl]; at += b.at * m; hp += b.hp * m });
+  return { at, hp, bm };
+}
+function renderHome() {
+  const el = $("home"); if (!el) return;
+  const ids = runActive() ? S.run.team : S.team, st = teamStats(ids);
+  el.innerHTML = '<div class="ct">Dein Stand</div><div class="big">' + fmt(S.coins) + " $</div>" +
+    '<div class="mut">' + (runActive() ? '<span class="ok">Run läuft · Welle ' + S.wave + "</span>" : "Kein Run") +
+    " · Team " + ids.length + "/" + maxT() + "</div>" +
+    '<div class="mut">ATK ' + Math.round(st.at) + " · LP " + Math.round(st.hp) + "</div>" +
+    '<div class="mut">Ziel: ' + nextGoal() + "</div>";
+}
+function renderQuests() {
+  const el = $("quests"); if (!el) return;
+  const q = qsync();
+  el.innerHTML = '<div class="card"><div class="ct">Tagesaufträge</div>' +
+    q.t.map(x => '<div class="qrow"><span>' + (x.done ? "✔ " : "") + x.n + '</span><span class="' + (x.done ? "ok" : "mut") + '">' + Math.min(x.p, x.g) + "/" + x.g + "</span></div>").join("") + "</div>";
+}
+function renderCol() {
+  const el = $("colb"); if (!el) return;
+  const tot = {}, own = {};
+  POOL.forEach(c => { if (c.r === "d") return; tot[c.cl] = (tot[c.cl] || 0) + 1; if (S.cards[c.id]) own[c.cl] = (own[c.cl] || 0) + 1 });
+  const B = { k: "+5 % Angriff", m: "+5 % Krit", w: "+5 % Leben", u: "+5 % Heilung" };
+  el.innerHTML = '<div class="ct">Sammlung</div>' + Object.keys(tot).map(k => {
+    const n = own[k] || 0, t = tot[k], full = n >= t;
+    return '<div class="qrow"><span>' + CL[k][0] + '</span><span class="' + (full ? "ok" : "mut") + '">' + n + "/" + t + (full ? " ✔ " + B[k] : "") + "</span></div>";
+  }).join("");
+}
+function renderRunab() {
+  const el = $("runab"); if (!el) return;
+  const t = Date.now(), on = runActive();
+  el.innerHTML = '<div class="card"><div class="ct">Eingreifen</div><div class="abrow">' +
+    Object.keys(RUNB).map(k => {
+      const B = RUNB[k], left = Math.max(0, Math.ceil(((S.cd[k] || 0) - t) / 1000));
+      return '<button data-rb="' + k + '" class="sm' + (left > 0 ? " b2" : "") + '" ' + (!on || left > 0 ? "disabled" : "") + ">" + B.n + (left > 0 ? '<br><span class="mut">' + left + " s</span>" : "") + "</button>";
+    }).join("") + '</div><div class="mut">Wirkt auf die nächste Welle.</div></div>';
+}
+
+// ===== Team, Karten, Sammlung =====
+function renderTeam() {
+  const rl = runActive();
+  const rk = $("rlock");
+  if (rk) rk.innerHTML = rl
+    ? '<div class="card"><b>Run läuft</b><div class="mut">Welle ' + S.wave + " · Rekord " + S.best + '. Änderungen gelten ab der nächsten Welle.</div><button id="quitrun" class="b3 sm">Run aufgeben</button></div>'
+    : (S.runEnd
+      ? '<div class="card"><b>Run beendet</b><div class="mut">Rekord Welle ' + S.best + ".</div>" + (S.team.length ? '<button class="gostart sm">Run starten</button>' : '<div class="mut">Lege zuerst Karten ins Team.</div>') + "</div>"
+      : '<div class="card"><b>' + (S.team.length ? "Bereit" : "Kein Team") + '</b><div class="mut">' + (S.team.length ? S.team.length + " Karten für den Start." : "Lege Karten ins Team, dann starte den Run.") + "</div>" + (S.team.length ? '<button class="gostart sm">Run starten</button>' : "") + "</div>");
+
+  const T = S.team.map(id => POOL[id]), st = teamStats(S.team), bm = st.bm, at = st.at, hp = st.hp;
+  const fr = T.filter(c => !isBack(c.id)), bk = T.filter(c => isBack(c.id)), bc = Math.max(0, maxT() - 3);
+  const FREE = r => '<div class="karte lock free" data-free="' + r + '"><span class="pic"><span class="ltr" style="background:#26304f">+</span></span><span class="nm">frei</span><span class="rl">&nbsp;</span></div>';
+  const ft = firstTarget(), ftId = ft ? ft.c.id : null;
+  const tm = $("tm");
+  if (tm) tm.innerHTML =
+    '<div class="two"><button class="b2 sm" data-up-team="1" ' + (T.some(c => canUp(c)) ? "" : "disabled") + '>Nächste Stufe · ' + T.filter(c => canUp(c)).length + '</button><button class="b2 sm" data-up-team="max" ' + (T.some(c => canUp(c)) ? "" : "disabled") + '>Alle auf Maximum</button></div>' +
+    '<div class="mut">Vorderreihe ' + fr.length + '/3</div><div class="grid">' + fr.map(c => tile(c, ftId === c.id ? "1. Ziel" : "vorn")).join("") + (fr.length < 3 ? FREE("v").repeat(3 - fr.length) : "") + "</div>" +
+    '<div class="mut">Hinterreihe ' + bk.length + "/" + bc + '</div><div class="grid">' + bk.map(c => tile(c, ftId === c.id ? "1. Ziel" : "hinten")).join("") + (bk.length < bc ? FREE("h").repeat(bc - bk.length) : "") + "</div>";
+
+  const tt = $("tt");
+  if (tt) tt.innerHTML = ["A", "B", "C"].map((n, i) => '<button class="chip' + (S.ti === i ? " on" : "") + '" data-t="' + i + '">Team ' + n + "</button>").join("");
+  set($("th"), "Team (" + T.length + " / " + maxT() + ")");
+
+  let b = "<b>ATK " + Math.round(at) + " · LP " + Math.round(hp) + "</b>", p = [];
+  for (const k in CL) if (bm.raw[k]) p.push(bm.n[k] + "x " + CL[k][0] + " +" + bm.raw[k] + " %");
+  if (bm.all) p.push("alle 4 Klassen +10 %");
+  const sa = T.reduce((a, c) => a + (abl(c).auras || 0), 0), sg = T.reduce((a, c) => a + (abl(c).auraa || 0), 0);
+  if (sa) p.push("Aura Schutz −" + Math.round(sa) + " %");
+  if (sg) p.push("Aura Angriff +" + Math.round(sg) + " %");
+  b += '<div class="mut">' + (p.length ? p.join(" · ") : "Keine Boni. Zwei oder mehr Karten einer Klasse geben einen Bonus.") + "</div>";
+  if (ft) b += '<div class="mut">Wird zuerst angegriffen: <b>' + ft.c.n + "</b> (" + ft.why + "). Markieren: Karte antippen → „Als erstes Ziel markieren“.</div>";
+  if (S.slots < 2) b += '<button id="slotbuy" class="sm" ' + (S.coins < SLOTC[S.slots] ? "disabled" : "") + ">Slot " + (6 + S.slots) + " freischalten · " + fmt(SLOTC[S.slots]) + " $</button>";
+  if ($("bf")) $("bf").innerHTML = b;
+
+  if ($("flt")) $("flt").innerHTML = [["all", "Alle"]].concat(Object.keys(CL).map(k => [k, CL[k][0]]))
+    .map(x => '<button class="chip' + (fl === x[0] ? " on" : "") + '" data-f="' + x[0] + '">' + x[1] + "</button>").join("");
+  if ($("col")) {
+    const cols = fl === "all" ? Object.keys(CL) : [fl];
+    $("col").innerHTML = cols.map(k => '<h2>' + CL[k][0] + '</h2><div class="grid">' + POOL.filter(c => c.cl === k && c.r !== "d").map(c => tile(c)).join("") + "</div>").join("");
+  }
+  renderDet();
+  renderCol();
+}
+
+function renderDet() {
+  const el = $("det"); if (!el) return;
+  if (sel === null || !S.cards[sel]) { el.innerHTML = '<div class="card mut">Tippe eine Karte an, um Werte und Knöpfe zu sehen.</div>'; return }
+  const c = POOL[sel], cd = S.cards[sel], inT = S.team.includes(sel), k = lvCost(c), b = base(c, cd.lv), bm = buffs(), m = inT ? bm.cm[c.cl] : 1;
+  el.innerHTML = '<div class="card" data-r="' + c.r + '">' +
+    '<div class="dh"><span class="pic big">' + pic(c) + "</span><div><b>" + c.n + '</b><div class="mut">' + CL[c.cl][0] + " · " + SN[c.ab] + " · " + RN[c.r] + '</div><div class="mut">Stufe ' + cd.lv + " / " + CAPS[c.r] + "</div></div></div>" +
+    '<div class="mut">ATK ' + Math.round(b.at * m) + " · LP " + Math.round(b.hp * m) + (inT && m > 1 ? " (mit Team-Bonus)" : "") + "</div>" +
+    abHtml(c, cd.lv) +
+    '<div class="mut">Duplikate: ' + cd.dup + (runActive() ? " · gilt ab nächster Welle" : "") + "</div>" +
+    '<button data-act="team">' + (inT ? "Aus dem Team nehmen" : "Ins Team legen") + "</button>" +
+    (inT ? '<button class="b2" data-act="row">' + (isBack(sel) ? "In die Vorderreihe" : "In die Hinterreihe") + "</button>" : "") +
+    (inT ? '<button class="b2" data-act="focus">' + (S.focus === sel ? "Ziel-Markierung entfernen" : "Als erstes Ziel markieren") + "</button>" : "") +
+    '<button data-act="up" ' + (canUp(c) ? "" : "disabled") + ">" + (cd.lv >= CAPS[c.r] ? "Max. Stufe" : c.r === "d" ? "Stufe · " + k.s + " Scherben" : "Stufe · " + k.d + " Dupl." + (k.g ? " + " + fmt(k.g) + " $" : "")) + "</button>" +
+    (cd.lv < CAPS[c.r] ? '<button class="b2" data-act="upmax" ' + (canUp(c) ? "" : "disabled") + ">Auf Maximum verbessern</button>" : "") +
+    (cd.dup > 0 ? '<div class="two"><button class="b2 sm" data-act="s1">1 verkaufen (+' + sellPrice(c) + ' $)</button><button class="b2 sm" data-act="sall">Alle (+' + fmt(cd.dup * sellPrice(c)) + " $)</button></div>" : "") +
+    "</div>";
+}
+
+// ===== Packs =====
+const PK = [
+  { k: "mini", n: "Mini", price: 15 },
+  { k: "std", n: "Standard", price: 50 },
+  { k: "prem", n: "Premium", price: 150 }
+];
+const BOXES=[
+ {id:"kampf",n:"Krieger-Box",legendary:["Sonnenklinge","Eisenherz"]},
+ {id:"arkan",n:"Arkan-Box",legendary:["Sternenrufer","Aschenfürst"]},
+ {id:"waechter",n:"Wächter-Box",legendary:["Titanenwacht","Dornenkönig"]},
+ {id:"heilung",n:"Heiler-Box",legendary:["Mondheilerin","Seelenweber"]},
+ {id:"wildnis",n:"Wildnis-Box",legendary:["Drachenjäger","Waldorakel"]}
+];
+const pkCnt = k => k === "mini" ? S.mini : k === "std" ? S.packs : S.prem;
+function renderBoxes(){
+ const el=$("boxes");if(!el)return;
+ el.innerHTML=BOXES.map(b=>'<div class="pack"><div class="pn">'+b.n+'</div><div class="pc2">10 Packs · 1 Legendary garantiert</div><div class="mut">'+b.legendary.join(" oder ")+'</div><button class="buy" data-box="'+b.id+'">1.500 $ · Öffnen</button></div>').join("");
+ syncBoxes();
+}
+function syncBoxes(){const el=$("boxes");if(el)el.querySelectorAll("[data-box]").forEach(b=>b.disabled=S.coins<1500)}
+function renderPacks() {
+  const el = $("packs"); if (!el) return;
+  el.innerHTML = PK.map(p => '<div class="pack"><div class="pn">' + p.n + '</div><div class="pc2" id="pc-' + p.k + '"></div>' +
+    '<button id="po-' + p.k + '" data-open="' + p.k + '">Öffnen</button>' +
+    '<button id="pb-' + p.k + '" class="buy" data-buy="' + p.k + '">' + p.price + " $</button>" +
+    '<button id="pa-' + p.k + '" class="buy" data-all="' + p.k + '">Alle</button></div>').join("");
+  renderBoxes();
+  syncPacks();
+}
+function syncPacks() {
+  PK.forEach(p => {
+    const c = pkCnt(p.k);
+    set($("pc-" + p.k), c < 1 ? "keins" : c + " da");
+    const o = $("po-" + p.k); if (o) o.disabled = c < 1;
+    const a = $("pa-" + p.k); if (a) a.disabled = c < 2;
+    const b = $("pb-" + p.k); if (b) b.disabled = S.coins < p.price;
+  });
+}
+function openK(k, all) {
+  if (k === "mini") { if (all) openAll(1); else openPack(1) }
+  else if (k === "std") { if (all) openAll(0); else openPack(0) }
+  else openPrem(all ? 1 : 0);
+}
+function buyK(k) {
+  const p = PK.find(x => x.k === k); if (!p || S.coins < p.price) return;
+  S.coins -= p.price;
+  if (k === "mini") S.mini++; else if (k === "std") S.packs++; else S.prem++;
+}
+function goRun() {
+  if (runActive()) return;
+  if (!S.team.length) { toast("Zuerst Karten ins Team legen."); return }
+  startRun(); sel = null; renderTeam(); update(); save();
+}
+
+// ===== Kampf =====
+let bkey = "", blast = null;
+function bcell(side, i, u, hp, dmg) {
+  const pct = Math.max(0, Math.min(100, hp / u.mh * 100));
+  const col = side === "e" ? (u.boss ? "#ff8a5a" : "#9aa4c8") : (RC[u.r] || "#9aa4c8");
+  return '<div class="bu' + (hp <= 0 ? " dead" : "") + (dmg > 0 ? " hit" : "") + '" style="border-color:' + col + '">' +
+    (dmg > 0 ? '<span class="bdmg">-' + Math.round(dmg) + "</span>" : "") +
+    '<div class="bte" style="background:' + col + '">' + u.n[0] + "</div><b>" + u.n + '</b><div class="bhp"><i style="width:' + pct + "%;background:" + (pct > 50 ? "#57d36b" : pct > 20 ? "#ffd447" : "#ff6b6b") + '"></i></div></div>';
+}
+function renderBattle() {
+  const be = $("benemy"), bt = $("bteam"), vs = $("bvs"); if (!be || !bt) return;
+  const p = S.pend, B = BATTLE, box = $("btl");
+  if (box) box.style.display = (runActive() && p && B) ? "block" : "none";
+  if (!runActive() || !p || !B) {
+    if (bkey !== "") { bkey = ""; blast = null; be.innerHTML = '<div class="bempty">—</div>'; bt.innerHTML = '<div class="bempty">—</div>'; if (vs) vs.textContent = "Kein Kampf" }
+    return;
+  }
+  const k = Math.max(0, Math.min(B.log.length - 1, Math.floor((S.prog / Math.max(0.01, p.dur)) * B.log.length)));
+  const sn = B.log[k], prev = (bkey === B.key && blast) ? blast : null;
+  bkey = B.key; blast = sn;
+  be.innerHTML = B.E.map((u, i) => bcell("e", i, u, sn.E[i], prev ? Math.max(0, prev.E[i] - sn.E[i]) : 0)).join("");
+  bt.innerHTML = B.P.map((u, i) => bcell("p", i, u, sn.P[i], prev ? Math.max(0, prev.P[i] - sn.P[i]) : 0)).join("");
+  if (vs) { const m = modOf(B.w); vs.textContent = "WELLE " + B.w + " · " + B.E.filter((u, i) => sn.E[i] > 0).length + " GEGNER" + (m ? " · " + m.n.toUpperCase() : "") }
+}
+
+// ===== Anzeige aktualisieren =====
+function update() {
+  set($("co"), fmt(S.coins));
+  set($("fl"), String(S.wave));
+  set($("rk"), String(S.best));
+  const hs = [S.mat.erz, S.mat.stoff, S.mat.kristall, S.sherb, S.ruhm, S.coins].join(",");
+  if (update.hs !== hs && $("hmat")) {
+    update.hs = hs;
+    $("hmat").innerHTML = [["Erz", S.mat.erz], ["Stoff", S.mat.stoff], ["Kristall", S.mat.kristall], ["Scherben", S.sherb], ["Ruhm", S.ruhm]]
+      .map(x => "<span>" + x[0] + " <b>" + fmt(x[1]) + "</b></span>").join("");
+  }
+
+  const rb = $("runstart");
+  if (rb) { rb.disabled = runActive() || !S.team.length; set(rb, runActive() ? "Run läuft · Welle " + S.wave : "Run starten") }
+  if ($("qrun")) $("qrun").disabled = runActive() || !S.team.length;
+  if ($("qopen")) $("qopen").disabled = (S.packs + S.mini + S.prem) < 1;
+  syncPacks();
+  syncBoxes();
+  ["k", "m", "w", "u"].forEach(cl => { const b = $("cp-" + cl); if (b) b.disabled = S.coins < 80 });
+
+  const sb = $("slotbuy"); if (sb) sb.disabled = S.coins < SLOTC[S.slots];
+
+  if ($("sellAll")) {
+    const t = totalDup(), el = $("sellAll");
+    set(el, "Alle Duplikate verkaufen (" + t.n + " · +" + fmt(t.c) + " $)");
+    el.disabled = t.n < 1;
+  }
+
+  const l = S.last;
+  let t = S.team.length ? "" : "Lege zuerst Karten ins Team.";
+  if (l) t = "Welle " + l.f + ": " + (l.w ? "Sieg · +" + fmt(l.c) + " $" : "Niederlage · +" + fmt(l.c) + " $ · neu ab Welle 1") + (l.p ? " · +1 Pack" : "") + (l.m ? " · +1 Mini-Pack" : "");
+  const mdw = modOf(S.wave);
+  set($("ds"), (S.wave % 20 === 0 ? "Großboss " : S.wave % 5 === 0 ? "Mini-Boss " : "Welle ") + S.wave + (mdw ? " · " + mdw.n : ""));
+  if ($("pb")) $("pb").style.width = (S.pend ? Math.min(100, (S.prog / S.pend.dur) * 100) : 0) + "%";
+  const ro = runActive() ? S.run.team : S.team;
+  set($("dt"), (runActive() ? "Run läuft" : ro.length ? "Bereit" : "Noch keine Karten") + " · Karten " + ro.length + " / " + maxT() + (t ? " · " + t : ""));
+  renderBattle();
+
+  if ($("skl")) $("skl").querySelectorAll("button").forEach(b => {
+    const i = b.dataset.id;
+    if (i && SKM[i]) b.disabled = skl(i) >= SKM[i].max || S.coins < skCost(i);
+  });
+
+  const s4 = $("s4");
+  if (s4 && s4.classList && s4.classList.contains("on") && Date.now() - (update.vt || 0) > 1000) { update.vt = Date.now(); renderDorf() }
+  const qs = qsig();
+  if (update.qs !== qs) { update.qs = qs; renderQuests() }
+  const rs = Object.keys(RUNB).map(k => Math.ceil(((S.cd[k] || 0) - Date.now()) / 1000)).join(",") + (runActive() ? "r" : "-");
+  if (update.rs !== rs) { update.rs = rs; renderRunab() }
+  const dsg = S.sherb + ":" + POOL.filter(c => c.r === "d").map(c => S.cards[c.id] ? S.cards[c.id].lv : 0).join(",");
+  if (update.dsg !== dsg) { update.dsg = dsg; renderDcards() }
+  const hsg = [S.team.length, S.wave, S.best, S.mat.erz, S.mat.stoff, S.mat.kristall, S.sherb, S.ruhm, runActive() ? 1 : 0, nextGoal()].join(",");
+  if (update.hsg !== hsg) { update.hsg = hsg; renderHome() }
+  renderPrestige();
+  renderChal();
+  const ssg = [S.mat.erz, S.mat.stoff, S.mat.kristall, S.ruhm, S.pp].join(",");
+  if (update.ssg !== ssg) { update.ssg = ssg; renderSk() }
+}
+
+function tab(n) {
+  for (let i = 1; i <= 5; i++) { const s = $("s" + i); if (s) s.classList.toggle("on", i === n) }
+  const nav = $("nav");
+  if (nav && nav.querySelectorAll) nav.querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.tab === n));
+  scrollTo(0, 0);
+}
+function toast(m) {
+  const t = $("toast"); if (!t) return;
+  t.textContent = m; t.style.display = "block";
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = "none" }, 6000);
+}
+function flash(t, big) {
+  const el = $("flash"); if (!el) return;
+  el.textContent = t; el.className = "on" + (big ? " big" : "");
+  clearTimeout(flash.h); flash.h = setTimeout(() => { el.className = "" }, 900);
+  if (big) { const b = $("btl"); if (b) { b.classList.add("shake2"); setTimeout(() => b.classList.remove("shake2"), 420) } }
+}
+function seg(k) {
+  const sg = $("kseg");
+  if (sg && sg.querySelectorAll) sg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.seg === k));
+  ["p", "s", "t"].forEach(x => { const el = $("p" + x); if (el) el.classList.toggle("on", x === k) });
+  if (k === "t") renderTeam();
+  scrollTo(0, 0);
+}
+const INFO = {
+  i_karten: { t: "Karten", b: "Bis Stufe 10 kostet eine Stufe nur Duplikate, danach ein Duplikat plus Münzen. Dungeon-Karten kosten Scherben. Höchststufe: 250 gewöhnlich und selten, 500 episch, 1000 legendär. Ab Stufe 25, 50 und 100 werden Fähigkeiten stärker, auf Höchststufe noch einmal. „Auf Maximum“ verbessert so oft, wie Duplikate und Münzen reichen – bei einer Karte, im Team oder in der ganzen Sammlung." },
+  i_team: { t: "Team und Angriffsreihenfolge", b: "Vorne stehen bis zu 3 Karten, dahinter der Rest. Gegner greifen so an: 1. eine Karte mit Spott, 2. deine als Ziel markierte Karte, 3. die erste Karte der Vorderreihe. Die Hinterreihe wird erst getroffen, wenn vorne niemand mehr steht – außer du markierst dort eine Karte. Flächen- und Kettenangriffe treffen mehrere. Tippe auf ein freies + Feld, um eine Karte direkt zu wählen. Änderungen gelten ab der nächsten Welle." },
+  i_chal: { t: "Herausforderungen", b: "Freiwillig: Eine Herausforderung macht jede Welle schwerer und erhöht dafür Münzen oder Dungeon-Beute. Wähle sie, bevor du einen Run startest – während eines Runs ist sie gesperrt. Es gibt keine beste Wahl: Ein Team mit viel Heilung kommt mit anderen Herausforderungen klar als eines mit viel Angriff." },
+  i_trade: { t: "Händler und Dungeon-Beute", b: "Gewonnene Wellen können Spinnenaugen, Schleimklumpen, Knochensplitter, Fledermausflügel oder Golemkerne geben. Mini-Bosse geben immer 1 Teil, Großbosse 2. Golemkerne werden ab Welle 30 häufiger. Die Chance steigt mit Plünderer, Beutesinn, Kartografie und Spinnenjäger-Ausrüstung. Beim Händler tauschst du Beute gegen Münzen und Material oder kaufst fehlende Teile." },
+  i_prestige: { t: "Prestige", b: "Prestige setzt Welle und Rekord zurück. Karten, Team, Dorf, Fertigkeiten, Ausrüstung und Vorräte bleiben. Dafür gibt es dauerhaft +5 % Münzen und Prestige-Punkte für den Shop. Das Ziel steigt mit jedem Prestige um 50 Wellen. Ein laufender Run muss vorher aufgegeben werden (Team-Tab)." },
+  i_pshop: { t: "Prestige-Shop", b: "Bei jedem Prestige gibt es 3 Punkte plus 1 je 25 Wellen über dem Ziel (plus Ruhmreich). Jede Stufe kostet etwas mehr als die vorherige. Alle Punkte lassen sich jederzeit kostenlos zurückholen – so kannst du verschiedene Spielweisen ausprobieren." },
+  i_auto: { t: "Automatik", b: "Nimmt Routine ab: Packs öffnen, Team verbessern und überzählige Duplikate verkaufen. Sie prüft alle 4 Sekunden. Duplikate brauchst du zum Verbessern, setze die Grenze deshalb nicht zu niedrig." },
+  i_dc: { t: "Dungeon-Karten", b: "Scherben gibt es ab Welle 40, für jede neue 10er-Welle eine. Freischalten kostet 5 Scherben, jede Stufe so viele Scherben wie die aktuelle Stufe." },
+  i_dorf: { t: "Dorf", b: "Mini-Boss +1 Erz. Großboss +3 Erz und +1 Stoff. Jede 100. Welle +1 Kristall. Bauzeiten laufen weiter, auch wenn das Spiel zu ist. Ab Stufe 5 wählst du für jedes Gebäude eine von zwei Spezialisierungen. Die erste Wahl ist gratis, ein Wechsel kostet 2.000 Münzen. Keine Richtung ist die richtige – sie passen nur zu unterschiedlichen Teams." },
+  i_exch: { t: "Wechselstube", b: "Der Kurs ist fest und wird nicht besser. Kristall ist bewusst teuer." },
+  i_eq: { t: "Ausrüstung", b: "Die drei Slots gelten fürs ganze Team. Drei Teile derselben Familie geben zusätzlich den Satzbonus. Hergestellte Teile lassen sich bis +10 verbessern: Jede Stufe gibt +15 % auf die Werte des Teils (nicht auf den Satzbonus) und kostet Erz, Knochensplitter und Münzen. Spinnenjäger und Knochenschmied brauchen Dungeon-Beute – die gibt es in Wellen oder beim Händler." },
+  i_skill: { t: "Fertigkeiten", b: "Kleine Knoten kosten Münzen. Große Knoten kosten Material und Ruhm. Ruhm: ein Punkt pro 5 Wellen Rekord und für Tagesaufträge. Große Knoten brauchen zuerst eine Vorstufe (z. B. Kriegsschule 5 für Wiedergeburt, Vorratslager 2 bzw. 3 für Schmiedekunst und Bauleiter), dann Material und Ruhm. Umlernen gibt 80 % der Münzen und alles Material zurück – es gibt keine perfekte Verteilung." },
+  i_boxes: { t: "Booster-Boxen", b: "Jede Themenbox kostet 1.500 Münzen und enthält zehn Standard-Packs. Eine Karte ist garantiert legendär aus den zwei genannten Einheiten; alle übrigen Karten werden normal gezogen." },
+  i_sav: { t: "Spielstand", b: "Exportiere den Spielstand als Text und bewahre ihn auf. Importieren überschreibt den aktuellen Stand." }
+};
+let popFn = null;
+function sheet(k) {
+  const I = INFO[k] || { t: "Info", b: "" };
+  popFn = null;
+  $("sh-t").textContent = I.t; $("sh-b").innerHTML = I.b;
+  $("sh-x").textContent = "Schließen"; $("sh-ok").style.display = "none";
+  $("sheet").classList.add("on");
+}
+function popup(t, m, fn) {
+  popFn = fn;
+  $("sh-t").textContent = t; $("sh-b").innerHTML = m;
+  $("sh-x").textContent = "Abbrechen"; $("sh-ok").style.display = "block";
+  $("sheet").classList.add("on");
+}
+
+// ===== Pack-Animation =====
+const PV = { shake: 80, rip: 500, cardStart: 820, cardGap: 230, tail: 120 };
+let pvBusy = false, pvTimers = [], pvOut = null, pvLabel = "", pvShown = 0;
+const pvClear = () => { pvTimers.forEach(t => clearTimeout(t)); pvTimers = [] };
+const pvLater = (fn, ms) => { pvTimers.push(setTimeout(fn, ms)) };
+function playPack(out, label) {
+  if (pvBusy || !out || !out.length) return;
+  pvBusy = true; pvOut = out; pvLabel = label; pvShown = 0; pvClear();
+  const pv = $("pv"), pk = $("ppack"), cs = $("pcards"), sp = $("sparks");
+  cs.innerHTML = out.map(([c, o]) => '<div class="pc" style="--rc:' + RC[c.r] + '"><div class="pci"><div class="pimg">' + pic(c) + "</div><b>" + c.n + '</b><span class="pd' + (o.nw ? " nw" : "") + '">' + (o.nw ? "NEU" : "+" + o.g + " Dupl.") + "</span></div></div>").join("");
+  sp.innerHTML = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return '<i style="--x:' + Math.round(Math.cos(a) * 76) + "px;--y:" + Math.round(Math.sin(a) * 76) + 'px"></i>' }).join("");
+  sp.className = ""; pk.className = "ppack";
+  $("pvi").classList.remove("shake");
+  $("pvtitle").textContent = label.toUpperCase();
+  $("pvhint").textContent = "Tippen zum Überspringen";
+  $("pvdone").style.display = "none";
+  pv.classList.toggle("many",out.length>10);
+  pv.classList.add("on");
+  pvLater(() => pk.classList.add("shk"), PV.shake);
+  pvLater(() => { pk.classList.add("open"); sp.className = "go"; $("pvi").classList.add("shake") }, PV.rip);
+  const start=out.length>10?320:PV.cardStart,gap=out.length>10?60:PV.cardGap;
+  out.forEach((o, i) => pvLater(() => { const el = cs.children[i]; if (!el) return; el.classList.add("on"); if (o[0].r !== "c") el.classList.add("flash"); pvShown = i + 1 }, start + i * gap));
+  pvLater(pvReady, start + out.length * gap + PV.tail);
+}
+function pvReady() {
+  pvClear();
+  const cs = $("pcards"); if (cs && cs.children) [...cs.children].forEach(el => el.classList.add("on"));
+  pvShown = pvOut ? pvOut.length : 0;
+  if ($("pvhint")) $("pvhint").textContent = "Tippen zum Schließen";
+  if ($("pvdone")) $("pvdone").style.display = "block";
+}
+function pvClose() {
+  if (!pvBusy) return;
+  pvClear(); $("pv").classList.remove("on","many"); pvBusy = false;
+  const o = pvOut; pvOut = null;
+  if (o && o.length) showRes(o, 1, pvLabel);
+}
+
+// ===== Packs öffnen =====
+function openPack(m) {
+  if (pvBusy) return;
+  if (m ? S.mini < 1 : S.packs < 1) return;
+  if (m) S.mini--; else S.packs--;
+  const out = [];
+  for (let i = 0; i < pcnt(m); i++) { const c = roll(m); out.push([c, give(c)]) }
+  qAdd("pack", 1); update(); save(); playPack(out, m ? "Mini-Pack" : "Standard-Pack");
+}
+function openAll(m) {
+  const n = m ? S.mini : S.packs; if (n < 1) return;
+  if (m) S.mini = 0; else S.packs = 0;
+  qAdd("pack", n);
+  const out = [];
+  for (let k = 0; k < n * pcnt(m); k++) { const c = roll(m); out.push([c, give(c)]) }
+  showRes(out, n, m ? "Mini-Packs" : "Standard-Packs");
+}
+function buyClass(cl) {
+  if (pvBusy || S.coins < 80) return; S.coins -= 80;
+  const out = [];
+  for (let i = 0; i < 4; i++) { const x = Math.random() * 100, rare = rareBonus(), c = pick(x < 1 ? "l" : x < 8 ? "e" : x < 30 + rare ? "r" : "c", cl); out.push([c, give(c)]) }
+  qAdd("pack", 1); update(); save(); playPack(out, CL[cl][0] + "-Pack");
+}
+function openPrem(all) {
+  if (pvBusy) return;
+  const n = all ? S.prem : 1; if (n < 1 || S.prem < n) return; S.prem -= n;
+  const out = []; for (let k = 0; k < n; k++) for (let i = 0; i < 5; i++) { const c = rollP(i === 4); out.push([c, give(c)]) }
+  qAdd("pack", n);
+  if (all) showRes(out, n, "Premium-Packs"); else { update(); save(); playPack(out, "Premium-Pack") }
+}
+const RO = ["l", "e", "r", "c"];
+function pick(r, cl) { let i = RO.indexOf(r), L; do { L = POOL.filter(c => c.r === RO[i] && (!cl || c.cl === cl)); i++ } while (!L.length && i < 4); return L[Math.floor(Math.random() * L.length)] }
+function rollP(g) { const x = Math.random() * 100, rare = rareBonus(); return pick(g ? (x < 5 ? "l" : x < 30 ? "e" : "r") : (x < 2 ? "l" : x < 12 ? "e" : x < 45 + rare ? "r" : "c")) }
+function openBox(id){
+  if(pvBusy)return;
+  const b=BOXES.find(x=>x.id===id);if(!b||S.coins<1500)return;
+  const choices=b.legendary.map(n=>POOL.find(c=>c.n===n&&c.r==="l")).filter(Boolean);if(!choices.length)return;
+  S.coins-=1500;
+  const out=[],count=10*pcnt(0);for(let i=0;i<count-1;i++){const c=roll(0);out.push([c,give(c)])}
+  const at=Math.floor(Math.random()*(out.length+1)),c=choices[Math.floor(Math.random()*choices.length)];out.splice(at,0,[c,give(c)]);
+  qAdd("pack",10);qAdd("box",1);update();save();playPack(out,b.n+" · 10 Packs");
+}
+function give(c) {
+  const cd = S.cards[c.id];
+  if (!cd) { S.cards[c.id] = { lv: 1, dup: 0 }; return { nw: 1, g: 1 } }
+  const g = dupGain(); cd.dup += g; return { nw: 0, g };
+}
+function showRes(out, n, label) {
+  const el = $("res"); if (!el) return;
+  if (label && label.includes("10 Packs")) {
+    el.innerHTML = '<div class="card" style="grid-column:1/-1"><b>' + label + " geöffnet</b><div class=\"mut\">" + out.length + " Karten · mindestens 1 Legendary garantiert</div></div>" +
+      out.map(o => tile(o[0], o[1].nw ? "NEU" : "+" + o[1].g)).join("") +
+      (out.some(o => o[1].nw) ? '<div class="mut" style="grid-column:1/-1">Neu: Karte antippen, dann im Team-Bereich ins Team legen.</div>' : "");
+  } else if (n === 1) {
+    el.innerHTML = out.map(o => tile(o[0], o[1].nw ? "NEU" : "+" + o[1].g)).join("") +
+      (out.some(o => o[1].nw) ? '<div class="mut" style="grid-column:1/-1">Neu: Karte antippen, dann im Team-Bereich ins Team legen.</div>' : "");
+  } else {
+    const fresh = out.filter(o => o[1].nw), dups = {}; let nd = 0;
+    out.filter(o => !o[1].nw).forEach(o => { dups[o[0].id] = (dups[o[0].id] || 0) + o[1].g; nd += o[1].g });
+    el.innerHTML = '<div class="card" style="grid-column:1/-1"><b>' + n + " " + label + " geöffnet</b><div class=\"mut\">" + fresh.length + " neue Karten, " + nd + " Duplikate</div></div>" + fresh.map(o => tile(o[0], "NEU")).join("");
+  }
+  renderTeam(); update(); save();
+}
+
+// ===== Verkaufen =====
+function sellDup(id, all) { const c = POOL[id], cd = S.cards[id]; if (!cd || cd.dup < 1) return; const n = all ? cd.dup : 1; cd.dup -= n; S.coins += n * sellPrice(c) }
+function totalDup() { let n = 0, c = 0; for (const id in S.cards) { const d = S.cards[id].dup; n += d; c += d * sellPrice(POOL[id]) } return { n, c } }
+function sellAllDups() { for (const id in S.cards) { const cd = S.cards[id]; S.coins += cd.dup * sellPrice(POOL[id]); cd.dup = 0 } }
+
+// ===== Spielstand =====
+function enc() { const o = JSON.parse(JSON.stringify(S)); o.pend = null; return "BD1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, s: o })))) }
+function sane(j) {
+  const d = def(), o = { ...d, ...j };
+  const num = (v, lo, hi, dv) => Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : dv;
+  o.coins = num(o.coins, 0, 1e15, d.coins); o.packs = Math.floor(num(o.packs, 0, 1e9, 0)); o.mini = Math.floor(num(o.mini, 0, 1e9, 0)); o.prem = Math.floor(num(o.prem, 0, 1e9, 0));
+  o.slots = Math.floor(num(o.slots, 0, 2, 0)); o.wave = Math.floor(num(o.wave, 1, 1e6, 1)); o.best = Math.floor(num(o.best, 0, 1e6, 0));
+  o.prestige = Math.floor(num(o.prestige, 0, 1e6, 0));
+  o.pp = Math.floor(num(j.pp, 0, 1e9, 0)) + (j.pshop === undefined && o.prestige ? 3 * o.prestige : 0);
+  o.pshop = {}; for (const k in (j.pshop || {})) if (PSHOP[k]) o.pshop[k] = Math.floor(num(j.pshop[k], 0, PSHOP[k].max, 0));
+  const lo = j.loot || {}; o.loot = {}; for (const k in LOOTN) o.loot[k] = Math.floor(num(lo[k], 0, 1e12, 0));
+  o.spec = {}; for (const k in (j.spec || {})) if (SPEC[k] && (j.spec[k] === "a" || j.spec[k] === "b")) o.spec[k] = j.spec[k];
+  const au = j.auto || {}; o.auto = { open: au.open ? 1 : 0, up: au.up ? 1 : 0, sell: au.sell ? 1 : 0, keep: Math.floor(num(au.keep, 0, 1e6, 20)) };
+  o.chal = CHAL[j.chal] ? j.chal : null;
+  const cards = {};
+  for (const id in (j.cards || {})) { const c = POOL[+id], cd = j.cards[id]; if (!c || !cd) continue; cards[id] = { lv: Math.floor(num(cd.lv, 1, CAPS[c.r], 1)), dup: Math.floor(num(cd.dup, 0, 1e9, 0)) } }
+  o.cards = cards;
+  const cp = 5 + o.slots;
+  const clean = (t, bk) => {
+    const ids = (Array.isArray(t) ? t : []).filter((id, i, a) => cards[id] && a.indexOf(id) === i).slice(0, cp), back = {}; let f = 0, b = 0; const keep = [];
+    ids.forEach((id, i) => { let x = bk && bk[id] !== undefined ? !!bk[id] : i >= 3; if (!x && f >= 3) x = true; if (x && b >= cp - 3) return; if (x) b++; else f++; back[id] = x; keep.push(id) }); return { team: keep, back };
+  };
+  const ct = clean(j.team, j.back); o.team = ct.team; o.back = ct.back;
+  o.teams = [0, 1, 2].map(i => { const t = (j.teams && j.teams[i]) || {}; return clean(t.team, t.back) });
+  o.ti = Math.min(2, Math.max(0, Math.floor(+j.ti) || 0));
+  const sk = {}; for (const k in (j.sk || {})) if (SKM[k]) sk[k] = Math.floor(num(j.sk[k], 0, SKM[k].max, 0));
+  o.sk = sk; o.used = {}; o.th = null; o.pend = null; o.prog = 0; o.hold = 0; o.last = null; o.run = null; o.runEnd = null; o.t = Date.now();
+  const mm = j.mat || {}; o.mat = { erz: Math.floor(num(mm.erz, 0, 1e12, 0)), stoff: Math.floor(num(mm.stoff, 0, 1e12, 0)), kristall: Math.floor(num(mm.kristall, 0, 1e12, 0)) };
+  const dd = j.dorf || {}; o.dorf = {}; for (const k in DORF) o.dorf[k] = Math.floor(num(dd[k], 0, DORF[k].max, 0));
+  o.bt = {}; for (const k in (j.bt || {})) if (DORF[k] && o.dorf[k] < DORF[k].max && +j.bt[k] > Date.now()) o.bt[k] = +j.bt[k];
+  o.craft = {}; for (const k in (j.craft || {})) { const q = k.split(":"); if (EQ[q[0]] && EQ[q[0]].p[q[1]] && j.craft[k]) o.craft[k] = 1 }
+  o.eq = Array.isArray(j.eq) ? j.eq.slice(0, 3).map(k => o.craft[k] ? k : null) : [null, null, null];
+  while (o.eq.length < 3) o.eq.push(null);
+  o.eqlv = {}; for (const k in (j.eqlv || {})) if (o.craft[k]) o.eqlv[k] = Math.floor(num(j.eqlv[k], 0, 10, 0));
+  o.focus = cards[j.focus] ? +j.focus : null;
+  o.ruhm = Math.floor(num(j.ruhm, 0, 1e9, 0)); o.rbest = Math.floor(num(j.rbest, 0, 1e9, 0)); o.sherb = Math.floor(num(j.sherb, 0, 1e9, 0));
+  o.big = {}; for (const k in (j.big || {})) if (BIG[k] && j.big[k]) o.big[k] = 1;
+  o.cd = {}; for (const k in (j.cd || {})) if (RUNB[k]) o.cd[k] = Math.max(0, +j.cd[k] || 0);
+  const bo = j.boost || {};
+  o.boost = { heal: num(bo.heal, 0, 1, 0), atk: num(bo.atk, 0, 2, 0), prot: num(bo.prot, 0, 100, 0) };
+  o.q = null;
+  return o;
+}
+
+// ===== Team, Dungeon-Karten =====
+function moveRow(id) {
+  const b = isBack(id), fr = S.team.filter(x => !isBack(x)).length, bk = S.team.length - fr;
+  if (b && fr >= 3) { toast("Die Vorderreihe ist voll (3)."); return }
+  if (!b && bk >= maxT() - 3) { toast("Die Hinterreihe ist voll."); return }
+  S.back[id] = !b;
+}
+function switchTeam(k) {
+  if (k === S.ti) return;
+  const nx = S.teams[k] || { team: [], back: {} };
+  if (runActive() && !(nx.team || []).some(id => S.cards[id])) { toast("Dieses Team ist leer. Der Run braucht mindestens eine Karte."); return }
+  S.teams[S.ti] = { team: S.team.slice(), back: Object.assign({}, S.back) };
+  S.ti = k;
+  S.team = nx.team.filter(id => S.cards[id]); S.back = Object.assign({}, nx.back);
+  sel = null; renderTeam(); update(); save();
+}
+function unlockD(id) { const c = POOL[id]; if (!c || c.r !== "d" || S.cards[id] || S.sherb < DUNGEON_CARD_COST) return false; S.sherb -= DUNGEON_CARD_COST; S.cards[id] = { lv: 1, dup: 0 }; return true }
+function renderDcards() {
+  const el = $("dcards"); if (!el) return;
+  el.innerHTML = '<div class="card"><b>Scherben: ' + fmt(S.sherb) + '</b><div class="mut">Ab Welle 40, jede neue 10er-Welle eine.</div></div>' +
+    POOL.filter(c => c.r === "d").map(c => {
+      const cd = S.cards[c.id];
+      if (!cd) return '<div class="row"><span class="ico" style="background:#26304f;color:#eef2ff">?</span><span><span class="t1">' + c.n + '</span><span class="t2">' + CL[c.cl][0] + " · " + (ROLE[c.n] || "") + '</span></span><button class="sm" data-du="' + c.id + '" ' + (S.sherb < 5 ? "disabled" : "") + ">5 Scherben</button></div>";
+      const k = lvCost(c), mx = cd.lv >= CAPS.d, ok = canUp(c);
+      return '<div class="row"><span class="ico" style="background:' + CONT[c.cl] + '">' + c.n[0] + '</span><span><span class="t1">' + c.n + " · St. " + cd.lv + '</span><span class="t2">' + CL[c.cl][0] + " · " + (ROLE[c.n] || "") + '</span></span><button class="sm" data-dl="' + c.id + '" ' + (mx || !ok ? "disabled" : "") + ">" + (mx ? "Max" : "+" + k.s + " Scherben") + "</button></div>";
+    }).join("");
+}
+
+// ===== Fertigkeiten =====
+function prestigeGoal(){return 100+50*(S.prestige||0)}
+function renderPrestige(){
+  const el=$("prestige");if(!el)return;
+  const goal=prestigeGoal(),ready=S.best>=goal&&!runActive();
+  const sig=[S.prestige,S.best,runActive()?1:0,psl("pres")].join(":");if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+  el.innerHTML='<div class="card"><b>Prestige '+(S.prestige||0)+'</b><div class="mut">Dauerhafter Münzbonus: +'+(5*(S.prestige||0))+' % · nächster Schritt ab Rekord Welle '+goal+'</div><div class="mut">Prestige jetzt bringt <b>'+ppGain()+' Prestige-Punkte</b> für den Shop unten (3 + 1 je 25 Wellen über dem Ziel).</div><div class="mut">Prestige setzt Welle und Rekord zurück. Sammlung, Team, Dorf, Skills und Vorräte bleiben erhalten.</div><button id="prestige-go" '+(ready?'':'disabled')+'>'+(ready?'Prestige starten':runActive()?'Run erst beenden':'Noch '+Math.max(0,goal-S.best)+' Wellen bis Prestige')+'</button></div>';
+}
+function doPrestige(){
+  if(S.best<prestigeGoal()||runActive())return false;
+  const g=ppGain();S.pp=(S.pp||0)+g;S.coins+=500*psl("start");S.packs+=psl("packs");
+  S.prestige=(S.prestige||0)+1;S.wave=1;S.best=0;S.th=null;S.pend=null;S.used={};S.prog=0;S.hold=0;S.run=null;S.runEnd=null;S.last=null;
+  return g;
+}
+function renderSk() {
+  if (!$("skl")) return;
+  let h = '<div class="card"><b>Ruhm ' + (S.ruhm || 0) + '</b><div class="mut">Nächster Punkt bei Welle ' + ((S.rbest + 1) * 5) + '</div></div><div class="tree">';
+  TREE.forEach(br => {
+    h += '<div class="br" style="--br:' + br.col + '"><div class="brh">' + br.n + "</div>";
+    br.nodes.forEach(id => {
+      if (SKM[id]) {
+        const l = skl(id), mx = l >= SKM[id].max, c = skCost(id);
+        h += '<div class="nd' + (l ? " on" : "") + '"><b>' + SKM[id].n + '</b><div class="dots">' + "●".repeat(l) + "○".repeat(SKM[id].max - l) + '</div><div class="mut">' + SKD[id] + '</div><button data-id="' + id + '" ' + (mx || S.coins < c ? "disabled" : "") + ">" + (mx ? "Max" : fmt(c) + " $") + "</button></div>";
+      } else {
+        const B = BIG[id], own = !!S.big[id], ok = skl(B.req[0]) >= B.req[1];
+        const have = { erz: S.mat.erz, stoff: S.mat.stoff, k: S.mat.kristall, ruhm: S.ruhm }, nm = { erz: "Erz", stoff: "Stoff", k: "Kristall", ruhm: "Ruhm" };
+        const cs = Object.keys(B.cost).map(x => B.cost[x] + " " + nm[x] + " (" + fmt(have[x] || 0) + ")").join(" + ");
+        h += '<div class="nd big' + (own ? " on lock" : "") + '"><b>' + B.n + '</b><div class="mut">' + B.eff + '</div><div class="mut">' + (own ? "Gekauft" : "1. " + SKM[B.req[0]].n + " Stufe " + skl(B.req[0]) + "/" + B.req[1] + (ok ? " ✓" : "") + "<br>2. Kosten: " + cs) + '</div><button data-big="' + id + '" ' + (own || !ok || !canPay(B.cost) ? "disabled" : "") + ">" + (own ? "Fertig" : "Kaufen") + "</button></div>";
+      }
+    });
+    h += "</div>";
+  });
+  h += '</div><button id="respec" class="b2">Umlernen</button>';
+  $("skl").innerHTML = h;
+  renderPShop(); renderAuto();
+  renderPrestige();
+}
+
+// ===== Dorf =====
+const fmtT = s => s >= 3600 ? Math.floor(s / 3600) + " h " + Math.floor(s % 3600 / 60) + " min" : s >= 60 ? Math.floor(s / 60) + " min " + (s % 60) + " s" : s + " s";
+function matStr(c) { const p = []; if (c.erz) p.push(c.erz + " Erz"); if (c.stoff) p.push(c.stoff + " Stoff"); if (c.k) p.push(c.k + " Kristall"); if (c.ruhm) p.push(c.ruhm + " Ruhm"); if (c.c) p.push(fmt(c.c) + " $"); for (const k in LOOTN) if (c[k]) p.push(c[k] + " " + LOOTN[k]); return p.join(" + ") || "gratis" }
+function canPay(c) { if (c.erz && S.mat.erz < c.erz) return false; if (c.stoff && S.mat.stoff < c.stoff) return false; if (c.k && S.mat.kristall < c.k) return false; if (c.ruhm && S.ruhm < c.ruhm) return false; if (c.c && S.coins < c.c) return false; for (const k in LOOTN) if (c[k] && (S.loot[k] || 0) < c[k]) return false; return true }
+function pay(c) { if (c.erz) S.mat.erz -= c.erz; if (c.stoff) S.mat.stoff -= c.stoff; if (c.k) S.mat.kristall -= c.k; if (c.c) S.coins -= c.c; for (const k in LOOTN) if (c[k]) S.loot[k] -= c[k] }
+function build(id) {
+  const D = DORF[id], l = S.dorf[id] || 0;
+  if (l >= D.max || S.bt[id]) return false;
+  const c = D.cost(l); if (!canPay(c)) return false;
+  pay(c); S.bt[id] = Date.now() + D.time * (l + 1) * 1000 * buildMult(); return true;
+}
+function exchange(id) {
+  const X = EXCH[id], xc = X ? Math.ceil(X.c * tradeMult()) : 0; if (!X || S.coins < xc) return false;
+  S.coins -= xc; if (X.erz) S.mat.erz += X.erz; if (X.stoff) S.mat.stoff += X.stoff; if (X.kristall) S.mat.kristall += X.kristall;
+  qAdd("exch", 1); return true;
+}
+function craftCost(D) {
+  const c = { ...D.cost };
+  if (S.big.schmiedekunst) { if (c.erz) c.erz = Math.ceil(c.erz * 0.85); if (c.stoff) c.stoff = Math.ceil(c.stoff * 0.85); if (c.k) c.k = Math.ceil(c.k * 0.85) }
+  for (const x in c) c[x] = Math.ceil(c[x] * craftMult());
+  return c;
+}
+function craft(k) {
+  if (S.craft[k]) return false;
+  const q = k.split(":"), D = EQ[q[0]]; if (!D || !D.p[q[1]]) return false;
+  const c = craftCost(D); if (!canPay(c)) return false;
+  pay(c); S.craft[k] = 1; qAdd("craft", 1); return true;
+}
+function equip(k) { const i = S.eq.indexOf(k); if (i >= 0) { S.eq[i] = null; return } const f = S.eq.indexOf(null); S.eq[f >= 0 ? f : 0] = k }
+function tickBuild() {
+  const n = Date.now(), got = [];
+  for (const id in S.bt) if (S.bt[id] && S.bt[id] <= n) { S.dorf[id] = (S.dorf[id] || 0) + 1; delete S.bt[id]; got.push(DORF[id].n) }
+  if (got.length) { got.forEach(() => qAdd("build", 1)); toast("Fertig gebaut: " + got.join(", ")); save() }
+}
+function renderDorf() {
+  const m = $("mats"), b = $("bld"), q = $("eqs"), c = $("craft"), x = $("exch");
+  if (!m) return;
+  m.innerHTML = "<b>" + fmt(S.mat.erz) + " Erz · " + fmt(S.mat.stoff) + " Stoff · " + fmt(S.mat.kristall) + ' Kristall</b><div class="mut">Mini-Boss +1 Erz · Großboss +3 Erz, +1 Stoff · Welle 100 +1 Kristall</div>' +
+    '<div class="mut">Dungeon-Beute: ' + Object.keys(LOOTN).map(k => LOOTN[k] + " <b>" + fmt(S.loot[k] || 0) + "</b>").join(" · ") + "</div>";
+  let h = "";
+  for (const id in DORF) {
+    const D = DORF[id], l = S.dorf[id] || 0, bt = S.bt[id], cst = D.cost(l), mx = l >= D.max;
+    const rest = bt ? Math.max(0, Math.ceil((bt - Date.now()) / 1000)) : 0;
+    const total = D.time * (l + 1) * 1000 * buildMult();
+    const pct = bt ? Math.max(0, Math.min(100, 100 - rest / total * 100)) : 0;
+    h += '<div class="row"><span class="ico" style="background:var(--card2);color:var(--tx)">' + D.n[0] + "</span><span>" +
+      '<span class="t1">' + D.n + " · St. " + l + "</span>" +
+      '<span class="t2">' + (mx ? "Max. Stufe" : bt ? "Im Bau · " + fmtT(rest) : D.eff) + "</span>" +
+      (bt ? '<span class="bar tiny"><i style="width:' + Math.round(pct) + '%"></i></span>' : "") +
+      '<span class="t2">' + (mx || bt ? "" : "Kosten: " + matStr(cst) + " · " + fmtT(Math.round(D.time * (l + 1) * buildMult()))) + "</span></span>" +
+      '<button class="sm" data-b="' + id + '" ' + (mx || bt || !canPay(cst) ? "disabled" : "") + ">" + (mx ? "Max" : bt ? "Bau…" : "Bauen") + "</button></div>";
+    h += specHtml(id);
+  }
+  b.innerHTML = h;
+  x.innerHTML = Object.keys(EXCH).map(k => {
+    const X = EXCH[k];
+    return '<div class="row"><span class="ico" style="background:var(--card2);color:var(--tx)">$</span><span><span class="t1">' + X.n + '</span><span class="t2">' + fmt(Math.ceil(X.c * tradeMult())) + " $ → " + X.get + '</span></span><button class="sm" data-x="' + k + '" ' + (S.coins < Math.ceil(X.c * tradeMult()) ? "disabled" : "") + ">Tauschen</button></div>";
+  }).join("");
+  const e = eqB();
+  h = '<div class="strip" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' + S.eq.map((k, i) => {
+    if (!k) return '<div class="karte lock" data-u="' + i + '"><span class="pic"><span class="ltr" style="background:#26304f">+</span></span><span class="nm">frei</span><span class="rl">&nbsp;</span></div>';
+    const q2 = k.split(":"), D = EQ[q2[0]], it = D.p[q2[1]];
+    return '<button class="karte" data-u="' + i + '" style="border-color:' + D.col + '"><span class="pic"><span class="ltr" style="background:' + D.col + '">' + it[0][0] + '</span></span><span class="nm">' + it[0] + '</span><span class="rl">' + q2[1] + "</span></button>";
+  }).join("") + "</div>";
+  h += '<div class="mut">Team-Bonus: ' + ([e.at ? "+" + e.at + " % Angriff" : "", e.hp ? "+" + e.hp + " % Leben" : "", e.ruest ? "+" + e.ruest + " Rüstung" : "", e.gold ? "+" + e.gold + " % Münzen" : "", e.pack ? "Großboss +1 Pack" : ""].filter(Boolean).join(" · ") || "noch nichts angelegt") + "</div>";
+  q.innerHTML = h;
+  h = "";
+  for (const s in EQ) {
+    const D = EQ[s], cc = craftCost(D);
+    for (const slot in D.p) {
+      const k = s + ":" + slot, it = D.p[slot], own = !!S.craft[k], on = S.eq.indexOf(k) >= 0;
+      const lvk = (S.eqlv || {})[k] || 0, uc = eqUpCost(k);
+      const bs = Object.keys(it[1]).map(x => (BONN[x] || x) + " +" + Math.round(it[1][x] * (1 + 0.15 * lvk) * 10) / 10 + (x === "ruest" ? "" : " %")).join(", ");
+      h += '<div class="row"><span class="ico" style="background:' + D.col + '">' + it[0][0] + "</span><span>" +
+        '<span class="t1">' + it[0] + (lvk ? " +" + lvk : "") + '</span><span class="t2">' + D.n + " · " + (SLOTN[slot] || slot) + " · " + bs + "</span>" +
+        '<span class="t2">' + D.set.n + "</span>" + (own ? "" : '<span class="t2">Kosten: ' + matStr(cc) + "</span>") + (own ? '<button class="b2 sm" data-ku="' + k + '" ' + (lvk >= 10 || !canPay(uc) ? "disabled" : "") + ">" + (lvk >= 10 ? "Max. Stufe" : "Verbessern auf +" + (lvk + 1) + " · " + matStr(uc)) + "</button>" : "") + "</span>" +
+        '<button class="sm" data-k="' + k + '" ' + (own || canPay(cc) ? "" : "disabled") + ">" + (own ? (on ? "Ablegen" : "Anlegen") : "Bauen") + "</button></div>";
+    }
+  }
+  c.innerHTML = h;
+  renderTrade();
+}
+
+// ===== Erweiterungen: Prestige-Shop, Dungeon-Beute, Händler, Spezialisierungen, Herausforderungen, Automatik =====
+const LOOTN={auge:"Spinnenauge",schleim:"Schleimklumpen",knochen:"Knochensplitter",fluegel:"Fledermausflügel",kern:"Golemkern"};
+const PSHOP={
+ atk:{n:"Ahnenklinge",d:"+4 % Angriff aller Karten je Stufe",max:10,base:1},
+ hp:{n:"Ahnenschild",d:"+4 % Leben aller Karten je Stufe",max:10,base:1},
+ gold:{n:"Goldene Erinnerung",d:"+5 % Münzen je Stufe",max:10,base:1},
+ off:{n:"Traumzeit",d:"+1 Stunde Offline-Fortschritt je Stufe",max:5,base:2},
+ luck:{n:"Glücksstern",d:"+1 % seltene Karten in Packs je Stufe",max:5,base:2},
+ dup:{n:"Echo",d:"+2 % Chance auf doppelte Duplikate je Stufe",max:5,base:2},
+ heal:{n:"Ruhige Hand",d:"+3 % Heilung zwischen den Wellen je Stufe",max:5,base:2},
+ speed:{n:"Eile",d:"Kämpfe dauern 4 % kürzer je Stufe",max:5,base:2},
+ mat:{n:"Bergmannsglück",d:"+1 Erz bei jedem Mini- und Großboss je Stufe",max:5,base:2},
+ loot:{n:"Beutesinn",d:"+5 % Chance auf Dungeon-Beute je Stufe",max:5,base:2},
+ build:{n:"Baumeister",d:"Bauzeit im Dorf −6 % je Stufe",max:5,base:2},
+ craft:{n:"Werkmeister",d:"Herstellen und Verbessern von Ausrüstung −5 % je Stufe",max:5,base:2},
+ start:{n:"Startkapital",d:"+500 Münzen nach jedem Prestige je Stufe",max:5,base:1},
+ packs:{n:"Startpacks",d:"+1 Standard-Pack nach jedem Prestige je Stufe",max:5,base:1},
+ jump:{n:"Sprungstart",d:"Runs beginnen 5 Wellen später je Stufe: schnellerer Fortschritt, aber gleich stärkere Gegner",max:5,base:3},
+ sell:{n:"Händlerblut",d:"+10 % Verkaufspreis für Duplikate je Stufe",max:5,base:1},
+ trade:{n:"Feilschen",d:"Händler und Wechselstube −5 % je Stufe",max:5,base:2},
+ quest:{n:"Auftragsbuch",d:"+1 Ruhm pro erledigtem Tagesauftrag je Stufe",max:3,base:3},
+ boss:{n:"Kopfgeld",d:"+10 % Münzen bei Mini- und Großbossen je Stufe",max:5,base:2},
+ crit:{n:"Scharfes Auge",d:"+2 % Krit-Chance für Karten mit Krit je Stufe",max:5,base:2},
+ armor:{n:"Eisenhaut",d:"+2 Rüstung für das ganze Team je Stufe",max:5,base:2},
+ cd:{n:"Kriegstrommel",d:"Run-Fähigkeiten laden 8 % schneller je Stufe",max:5,base:2},
+ loss:{n:"Trostpreis",d:"+10 % Münzen bei Niederlagen je Stufe",max:5,base:1},
+ pres:{n:"Ruhmreich",d:"+1 Prestige-Punkt bei jedem weiteren Prestige je Stufe",max:3,base:4}
+};
+const CHAL={
+ zaeh:{n:"Zähe Gegner",d:"Gegner haben +50 % Leben.",r:"Münzen +40 %",hp:1.5,gold:1.4},
+ wut:{n:"Wütende Gegner",d:"Gegner machen +40 % Schaden.",r:"Münzen +40 %",at:1.4,gold:1.4},
+ schwarm:{n:"Schwarm",d:"In jeder Welle kommt ein Gegner mehr.",r:"Dungeon-Beute +50 %",extra:1,loot:1.5,gold:1},
+ hunger:{n:"Karge Rast",d:"Heilung zwischen den Wellen ist halbiert.",r:"Münzen +30 %, Dungeon-Beute +20 %",heal:0.5,gold:1.3,loot:1.2},
+ glas:{n:"Glaskanone",d:"Dein Team hat +30 % Angriff, aber −30 % Leben.",r:"Münzen +20 %",glass:1,gold:1.2}
+};
+const SPEC_LV=5,SPEC_SWAP=2000;
+const SPEC={
+ schmiede:{a:["Klingenschmiede","+10 % Angriff"],b:["Präzisionsschmiede","+5 % Krit-Chance für Karten mit Krit"]},
+ mauer:{a:["Bollwerk","+10 % Leben"],b:["Stachelwall","+5 Rüstung fürs Team"]},
+ gasthaus:{a:["Kräutergarten","+8 % Heilung zwischen den Wellen"],b:["Schnellküche","Kämpfe dauern 8 % kürzer"]},
+ markt:{a:["Handelsgilde","+10 % Münzen"],b:["Schwarzmarkt","Händler und Wechselstube −15 %"]},
+ archiv:{a:["Bibliothek","+3 % seltene Karten"],b:["Kartografie","+10 % Chance auf Dungeon-Beute"]}
+};
+const TRADE=[
+ {n:"Spinnenaugen verkaufen",give:{auge:5},get:{c:150}},
+ {n:"Schleim verkaufen",give:{schleim:5},get:{c:150}},
+ {n:"Knochen gegen Erz",give:{knochen:5},get:{erz:4}},
+ {n:"Flügel gegen Stoff",give:{fluegel:4},get:{stoff:3}},
+ {n:"Golemkerne gegen Kristall",give:{kern:2},get:{k:1}},
+ {n:"Schleim gegen Flügel",give:{schleim:6},get:{fluegel:2}},
+ {n:"Spinnenaugen kaufen",give:{c:1200},get:{auge:3}},
+ {n:"Knochen kaufen",give:{c:1200},get:{knochen:3}},
+ {n:"Flügel kaufen",give:{c:1500},get:{fluegel:2}},
+ {n:"Golemkern kaufen",give:{c:5000},get:{kern:1}}
+];
+const SLOTN={waffe:"Waffe",ruestung:"Rüstung",werkzeug:"Werkzeug"};
+const BONN={at:"Angriff",hp:"Leben",ruest:"Rüstung",gold:"Münzen",heal:"Heilung",beute:"Dungeon-Beute"};
+
+function psl(id){return (S.pshop&&S.pshop[id])||0}
+function pCost(id){return PSHOP[id].base*(psl(id)+1)}
+function specOf(id){return (S.spec||{})[id]||""}
+function chalOf(){return CHAL[S.chal]||null}
+function atkBonus(){return 0.04*psl("atk")+(specOf("schmiede")==="a"?0.1:0)}
+function hpBonus(){return 0.04*psl("hp")+(specOf("mauer")==="a"?0.1:0)}
+function critBonus(){return 2*psl("crit")+skl("scharf")+(specOf("schmiede")==="b"?5:0)}
+function armorBonus(){return 2*psl("armor")+skl("panzer")+(specOf("mauer")==="b"?5:0)}
+function healBonus(){return 0.03*psl("heal")+(specOf("gasthaus")==="a"?0.08:0)}
+function speedMult(){return Math.max(0.5,1-0.04*psl("speed")-(specOf("gasthaus")==="b"?0.08:0))}
+function goldMult(){return 1+0.05*psl("gold")+(specOf("markt")==="a"?0.1:0)}
+function tradeMult(){return Math.max(0.4,1-0.05*psl("trade")-0.04*skl("haendler")-(specOf("markt")==="b"?0.15:0))}
+function rareBonus(){return skl("luck")+(S.dorf.archiv||0)+psl("luck")+(specOf("archiv")==="a"?3:0)}
+function lootChance(){return Math.min(0.9,0.2+0.05*psl("loot")+0.04*skl("plunder")+(specOf("archiv")==="b"?0.1:0)+(eqB().beute||0)/100)}
+function craftMult(){return Math.max(0.4,1-0.05*psl("craft")-0.05*skl("feinschmied"))}
+function buildMult(){return (S.big.bauleiter?0.8:1)*Math.max(0.5,1-0.06*psl("build"))}
+function startWave(){return 1+5*psl("jump")}
+function sellPrice(c){return Math.round(DP[c.r]*(1+0.1*psl("sell")))}
+function lootSum(){let n=0;for(const k in LOOTN)n+=S.loot[k]||0;return n}
+
+// Beute: Chance pro gewonnener Welle, Bosse geben feste Extra-Teile; Golemkerne erst ab Welle 30 häufiger
+function pickLoot(w){const W=[["auge",30],["schleim",30],["knochen",25],["fluegel",15],["kern",w>=30?8:2]];let r=Math.random()*W.reduce((a,x)=>a+x[1],0);for(const x of W){r-=x[1];if(r<0)return x[0]}return "auge"}
+function dropLoot(w,extra){
+ const ch=chalOf(),m=ch&&ch.loot?ch.loot:1;let n=extra||0;
+ const p=lootChance()*m;if(Math.random()<Math.min(0.95,p))n++;if(p>1&&Math.random()<p-1)n++;
+ for(let i=0;i<n;i++){const k=pickLoot(w);S.loot[k]=(S.loot[k]||0)+1}
+ if(n)qAdd("loot",n);return n;
+}
+
+// Prestige-Shop
+function spentPP(){let n=0;for(const id in S.pshop||{}){const P=PSHOP[id];if(!P)continue;for(let l=0;l<S.pshop[id];l++)n+=P.base*(l+1)}return n}
+function buyPS(id){const P=PSHOP[id];if(!P)return false;const l=psl(id),c=pCost(id);if(l>=P.max||(S.pp||0)<c)return false;S.pp-=c;S.pshop[id]=l+1;return true}
+function resetPS(){S.pp=(S.pp||0)+spentPP();S.pshop={}}
+function ppGain(){return 3+Math.floor(Math.max(0,S.best-prestigeGoal())/25)+psl("pres")}
+function renderPShop(){
+ const el=$("pshop");if(!el)return;
+ let h='<div class="card"><b>Prestige-Punkte: '+(S.pp||0)+'</b><div class="mut">Punkte bekommst du bei jedem Prestige. Gekaufte Stufen bleiben für immer – auch über weitere Prestiges. Du kannst alle Punkte jederzeit kostenlos zurückholen und anders verteilen. Probiere ruhig verschiedene Wege aus.</div><button id="ps-reset" class="b2 sm" '+(spentPP()?'':'disabled')+'>Alle Punkte zurückholen</button></div>';
+ for(const id in PSHOP){const P=PSHOP[id],l=psl(id),mx=l>=P.max,c=pCost(id);
+  h+='<div class="row"><span class="ico" style="background:var(--card2);color:var(--acc)">P</span><span><span class="t1">'+P.n+' · '+l+'/'+P.max+'</span><span class="t2">'+P.d+'</span></span><button class="sm" data-ps="'+id+'" '+(mx||(S.pp||0)<c?'disabled':'')+'>'+(mx?'Max':c+' PP')+'</button></div>'}
+ el.innerHTML=h;
+}
+
+// Dorf-Spezialisierung: erste Wahl gratis, Wechsel kostet Münzen
+function setSpec(id,v){if(!SPEC[id]||!SPEC[id][v])return false;const cur=specOf(id);if(cur===v||(S.dorf[id]||0)<SPEC_LV)return false;if(cur){if(S.coins<SPEC_SWAP)return false;S.coins-=SPEC_SWAP}S.spec[id]=v;return true}
+function specHtml(id){
+ const P=SPEC[id];if(!P)return "";const l=S.dorf[id]||0,cur=specOf(id);
+ if(l<SPEC_LV)return '<div class="mut" style="margin:-4px 0 8px 54px">Ab Stufe '+SPEC_LV+' wählbar: '+P.a[0]+' ('+P.a[1]+') oder '+P.b[0]+' ('+P.b[1]+').</div>';
+ return '<div style="margin:-4px 0 10px 54px"><div class="mut">Spezialisierung'+(cur?': <b>'+P[cur][0]+'</b>':' wählen (gratis)')+(cur?' · Wechsel kostet '+fmt(SPEC_SWAP)+' $':'')+'</div><div class="chips">'+["a","b"].map(v=>'<button class="chip'+(cur===v?' on':'')+'" data-spec="'+id+':'+v+'" '+(cur===v||(cur&&S.coins<SPEC_SWAP)?'disabled':'')+'>'+P[v][0]+': '+P[v][1]+'</button>').join("")+'</div></div>';
+}
+
+// Händler
+function tradeGive(T){const g={...T.give};if(g.c)g.c=Math.ceil(g.c*tradeMult());return g}
+function gainRes(g){for(const k in g){const v=g[k];if(k==="c")S.coins+=v;else if(k==="erz")S.mat.erz+=v;else if(k==="stoff")S.mat.stoff+=v;else if(k==="k")S.mat.kristall+=v;else if(k==="ruhm")S.ruhm+=v;else if(LOOTN[k])S.loot[k]=(S.loot[k]||0)+v}}
+function trade(i){const T=TRADE[i];if(!T)return false;const g=tradeGive(T);if(!canPay(g))return false;pay(g);gainRes(T.get);qAdd("trade",1);return true}
+function renderTrade(){
+ const el=$("trade");if(!el)return;
+ el.innerHTML='<div class="mut">Dungeon-Beute fällt in gewonnenen Wellen (aktuell '+Math.round(lootChance()*100)+' % Chance pro Welle, Bosse geben immer extra). Hier tauschst du sie gegen Münzen und Material oder kaufst fehlende Teile für Ausrüstung.'+(tradeMult()<1?' Dein Rabatt: '+Math.round((1-tradeMult())*100)+' %.':'')+'</div>'+
+  TRADE.map((T,i)=>{const g=tradeGive(T);return '<div class="row"><span class="ico" style="background:var(--card2);color:var(--tx)">H</span><span><span class="t1">'+T.n+'</span><span class="t2">'+matStr(g)+' → '+matStr(T.get)+'</span></span><button class="sm" data-tr="'+i+'" '+(canPay(g)?'':'disabled')+'>Handeln</button></div>'}).join("");
+}
+
+// Ausrüstung verbessern: +15 % auf die Werte des Teils je Stufe
+function eqUpCost(k){const lv=(S.eqlv||{})[k]||0,m=craftMult();return{erz:Math.ceil(20*(lv+1)*m),knochen:Math.ceil((lv+1)*m),c:Math.ceil(600*(lv+1)*m)}}
+function eqUp(k){if(!S.craft[k])return false;const lv=S.eqlv[k]||0;if(lv>=10)return false;const c=eqUpCost(k);if(!canPay(c))return false;pay(c);S.eqlv[k]=lv+1;qAdd("craft",1);return true}
+
+// Herausforderung
+function renderChal(){
+ const el=$("chal");if(!el)return;const rl=runActive(),cur=chalOf();
+ const sig=(S.chal||"")+"|"+(rl?1:0);if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+ el.innerHTML='<div class="card"><b>Aktiv: '+(cur?cur.n:"keine")+'</b><div class="mut">'+(cur?cur.d+' Belohnung: '+cur.r+'.':'Freiwillig: mach jede Welle schwerer und bekomm dafür mehr Belohnung.')+'</div><div class="mut">'+(rl?'Wechsel nur ohne laufenden Run (Team-Tab: Run aufgeben).':'Gilt ab dem nächsten Run.')+'</div><div class="chips">'+
+  [["","Keine"]].concat(Object.keys(CHAL).map(k=>[k,CHAL[k].n])).map(x=>'<button class="chip'+((S.chal||"")===x[0]?' on':'')+'" data-ch="'+x[0]+'" '+(rl?'disabled':'')+'>'+x[1]+'</button>').join("")+'</div>'+
+  (rl?'':'<div class="mut">'+Object.keys(CHAL).map(k=>'<b>'+CHAL[k].n+'</b>: '+CHAL[k].d+' → '+CHAL[k].r).join('<br>')+'</div>')+'</div>';
+}
+
+// Automatik
+let autoT=0;
+function autoTick(){
+ const n=Date.now();if(n-autoT<4000)return;autoT=n;const A=S.auto||{};let ch=false;
+ if(A.open&&!pvBusy){if(S.mini>0){openAll(1);ch=true}if(S.packs>0){openAll(0);ch=true}if(S.prem>0){openPrem(1);ch=true}}
+ if(A.up&&upgradeTeam(false)>0)ch=true;
+ if(A.sell){const k=A.keep||0;for(const id in S.cards){const c=POOL[id],cd=S.cards[id];if(c&&c.r!=="d"&&cd.dup>k){S.coins+=(cd.dup-k)*sellPrice(c);cd.dup=k;ch=true}}}
+ if(ch){renderTeam();update();save()}
+}
+function renderAuto(){
+ const el=$("auto");if(!el)return;const A=S.auto;
+ const tg=(k,n,d)=>'<div class="row"><span class="ico" style="background:var(--card2);color:var(--tx)">A</span><span><span class="t1">'+n+'</span><span class="t2">'+d+'</span></span><button class="sm'+(A[k]?'':' b2')+'" data-au="'+k+'">'+(A[k]?'An':'Aus')+'</button></div>';
+ el.innerHTML='<div class="mut">Die Automatik prüft alle 4 Sekunden, auch während ein Run läuft. Alles ist freiwillig und jederzeit abschaltbar.</div>'+
+  tg("open","Packs automatisch öffnen","Öffnet Mini-, Standard- und Premium-Packs, sobald welche da sind. Booster-Boxen bleiben unangetastet.")+
+  tg("up","Team automatisch verbessern","Hebt jede Teamkarte um eine Stufe, wenn Duplikate und Münzen reichen.")+
+  tg("sell","Überzählige Duplikate verkaufen","Verkauft Duplikate über der Grenze unten. Dungeon-Karten sind ausgenommen.")+
+  '<div class="mut">Grenze – so viele Duplikate pro Karte behalten (du brauchst sie zum Verbessern):</div><div class="chips">'+[5,10,20,50,100].map(v=>'<button class="chip'+(A.keep===v?' on':'')+'" data-keep="'+v+'">'+v+'</button>').join("")+'</div>';
+}
+
+// Team: Angriffsreihenfolge, Auswahl über freie Felder
+function firstTarget(){
+ const T=S.team.filter(id=>S.cards[id]).map(id=>POOL[id]);if(!T.length)return null;
+ const key=c=>c.id===S.focus?-1:isBack(c.id)?1:0,L=T.slice().sort((a,b)=>key(a)-key(b));
+ const tn=L.find(c=>abl(c).spott);
+ return tn?{c:tn,why:"hat Spott und zieht Angriffe auf sich"}:{c:L[0],why:L[0].id===S.focus?"von dir markiert":"erste Karte der Vorderreihe"};
+}
+let pickRow="v";
+function openPicker(row){
+ pickRow=row;
+ const ids=Object.keys(S.cards).map(Number).filter(id=>POOL[id]&&!S.team.includes(id)).sort((a,b)=>RO.indexOf(POOL[a].r)-RO.indexOf(POOL[b].r)||S.cards[b].lv-S.cards[a].lv);
+ popFn=null;
+ $("sh-t").textContent="Karte für die "+(row==="h"?"Hinterreihe":"Vorderreihe")+" wählen";
+ $("sh-b").innerHTML='<span class="mut">'+(row==="h"?"Die Hinterreihe wird erst angegriffen, wenn vorne niemand mehr steht. Gut für Heiler, Magier und Unterstützer.":"Die Vorderreihe wird zuerst angegriffen. Gut für Wächter mit Rüstung, Spott oder Schild.")+'</span>'+
+  (ids.length?'<span class="grid" id="pick">'+ids.map(id=>tile(POOL[id],RN[POOL[id].r]+" · "+CL[POOL[id].cl][0])).join("")+'</span>':'<br>Keine freien Karten. Öffne Packs, um mehr Karten zu bekommen.');
+ $("sh-x").textContent="Schließen";$("sh-ok").style.display="none";$("sheet").classList.add("on");
+}
+function pickCard(id){
+ if(!S.cards[id]||S.team.includes(id))return false;
+ if(S.team.length>=maxT()){toast("Das Team ist voll.");return false}
+ const fr=S.team.filter(x=>!isBack(x)).length,bk=S.team.length-fr,bc=maxT()-3;
+ let back=pickRow==="h";if(!back&&fr>=3)back=true;if(back&&bk>=bc)back=false;
+ S.team.push(id);S.back[id]=back;return true;
+}
+
+// ===== Klicks =====
+$("nav").onclick = e => { const b = e.target.closest("button"); if (b && b.dataset.tab) tab(+b.dataset.tab) };
+$("kseg").onclick = e => { const b = e.target.closest("button"); if (b && b.dataset.seg) seg(b.dataset.seg) };
+$("packs").onclick = e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  if (b.dataset.open) openK(b.dataset.open, false);
+  else if (b.dataset.all) openK(b.dataset.all, true);
+  else if (b.dataset.buy) { buyK(b.dataset.buy); update(); save() }
+};
+$("boxes").onclick = e => { const b=e.target.closest("[data-box]");if(b&&!b.disabled)openBox(b.dataset.box) };
+["k", "m", "w", "u"].forEach(cl => { const b = $("cp-" + cl); if (b) b.onclick = () => { buyClass(cl); update(); save() } });
+$("qrun").onclick = () => { goRun(); tab(3) };
+$("qopen").onclick = () => {
+  if (S.mini > 0) openAll(1);
+  else if (S.packs > 0) openAll(0);
+  else if (S.prem > 0) openPrem(1);
+};
+$("runstart").onclick = goRun;
+$("runab").onclick = e => { const b = e.target.closest("button"); if (b && b.dataset.rb && useRun(b.dataset.rb)) { renderRunab(); update(); save() } };
+$("rlock").onclick = e => {
+  if (e.target.closest(".gostart")) { goRun(); return }
+  const b = e.target.closest("#quitrun"); if (!b) return;
+  if (!qc) { qc = 1; b.textContent = "Wirklich aufgeben? Nochmal tippen"; setTimeout(() => { qc = 0; renderTeam() }, 3000); return }
+  qc = 0; endRun(); toast("Run verlassen · Welle " + S.runEnd.wave + " erreicht. Rekord: Welle " + S.best + "."); renderTeam(); update(); save();
+};
+let qc = 0;
+$("col").onclick = e => { const r = e.target.closest(".karte"); if (!r || !r.dataset.id) return; sel = +r.dataset.id; seg("t"); renderTeam(); scrollTo(0, Math.max(0, $("det").offsetTop - 70)) };
+$("tm").onclick = e => { const fz = e.target.closest("[data-free]"); if (fz) { openPicker(fz.dataset.free); return } const b = e.target.closest("[data-up-team]"); if (b) { const n = upgradeTeam(b.dataset.upTeam === "max"); renderTeam(); update(); save(); if (n) toast(n + " Team-Stufen verbessert (bis Vorräte reichen)."); else toast("Keine bezahlbaren Upgrades."); return } const r = e.target.closest(".karte"); if (!r || !r.dataset.id) return; sel = +r.dataset.id; renderTeam() };
+$("bf").onclick = e => { if (e.target.closest("#slotbuy")) { const c = SLOTC[S.slots]; if (S.slots < 2 && S.coins >= c) { S.coins -= c; S.slots++; renderTeam(); update(); save() } } };
+$("flt").onclick = e => { const b = e.target.closest("button"); if (!b) return; fl = b.dataset.f; renderTeam() };
+$("det").onclick = e => {
+  const b = e.target.closest("button"); if (!b || b.disabled || sel === null) return;
+  const a = b.dataset.act;
+  if (a === "team") toggle(sel); else if (a === "row") moveRow(sel); else if (a === "up") lvUp(sel); else if (a === "upmax") { const n = upgradeCards([sel], true); if (n) toast(POOL[sel].n + ": +" + n + " Stufen.") } else if (a === "focus") S.focus = S.focus === sel ? null : sel;
+  else if (a === "s1") sellDup(sel, false); else if (a === "sall") sellDup(sel, true);
+  renderTeam(); update(); save();
+};
+$("tt").onclick = e => { const b = e.target.closest("button"); if (b) switchTeam(+b.dataset.t) };
+$("sh-b").onclick = e => { const k = e.target.closest("#pick .karte"); if (!k || !k.dataset.id) return; if (pickCard(+k.dataset.id)) { $("sheet").classList.remove("on"); renderTeam(); update(); save() } };
+$("colup").onclick = () => { const n = upgradeCards(Object.keys(S.cards).map(Number), false); toast(n ? n + " Karten um eine Stufe verbessert." : "Keine bezahlbaren Upgrades."); renderTeam(); update(); save() };
+$("colmax").onclick = () => popup("Alle Karten auf Maximum?", "Jede Karte deiner Sammlung wird so oft verbessert, wie Duplikate, Münzen und Scherben reichen. Dabei können viele Münzen ausgegeben werden.", () => { const n = upgradeCards(Object.keys(S.cards).map(Number), true); toast(n ? n + " Stufen verbessert." : "Keine bezahlbaren Upgrades."); renderTeam(); update(); save() });
+$("pshop").onclick = e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  if (b.id === "ps-reset") { popup("Punkte zurückholen?", "Alle " + spentPP() + " ausgegebenen Prestige-Punkte kommen zurück. Das ist kostenlos.", () => { resetPS(); renderSk(); renderTeam(); renderDorf(); update(); save() }); return }
+  if (b.dataset.ps && buyPS(b.dataset.ps)) { renderSk(); renderTeam(); renderDorf(); update(); save() }
+};
+$("auto").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.au) S.auto[b.dataset.au] = S.auto[b.dataset.au] ? 0 : 1; else if (b.dataset.keep) S.auto.keep = +b.dataset.keep; else return; renderAuto(); save() };
+$("chal").onclick = e => { const b = e.target.closest("[data-ch]"); if (!b || b.disabled || runActive()) return; S.chal = b.dataset.ch || null; renderChal(); save() };
+$("prestige").onclick = e => { if (!e.target.closest("#prestige-go") || S.best < prestigeGoal() || runActive()) return; popup("Prestige starten?", "Dein Rekord und die Welle werden zurückgesetzt. Sammlung, Team, Dorf, Skills und Vorräte bleiben erhalten. Du bekommst dauerhaft +5 % Münzen und " + ppGain() + " Prestige-Punkte.", () => { if (!doPrestige()) return; renderTeam(); renderSk(); update(); save(); toast("Prestige " + S.prestige + " · Münzbonus +" + (S.prestige*5) + " % · Prestige-Punkte: " + S.pp) }) };
+$("res").onclick = e => { const r = e.target.closest(".karte"); if (!r || !r.dataset.id) return; sel = +r.dataset.id; renderTeam(); tab(2); seg("t"); renderTeam() };
+$("dcards").onclick = e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  if (b.dataset.du) unlockD(+b.dataset.du); else if (b.dataset.dl) lvUp(+b.dataset.dl);
+  renderDcards(); renderTeam(); update(); save();
+};
+$("skl").onclick = e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  if (b.id === "respec") {
+    const c = Math.round(respecCost() * 0.8);
+    popup("Umlernen", "Du bekommst <b>" + fmt(c) + " $</b> zurück (80 %). Material und Ruhm der großen Knoten kommen ganz zurück. Alle Stufen werden 0.", () => {
+      const g = respec(); toast("Umgelernt · +" + fmt(g) + " $ zurück."); renderSk(); renderTeam(); update(); save();
+    });
+    return;
+  }
+  if (b.dataset.big) buyBig(b.dataset.big); else if (b.dataset.id && SKM[b.dataset.id]) skBuy(b.dataset.id);
+  renderSk(); renderTeam(); update(); save();
+};
+$("s4").onclick = e => {
+  const b = e.target.closest("button");
+  if (b && b.dataset.ku && !b.disabled) { eqUp(b.dataset.ku); renderDorf(); update(); save(); return }
+  if (b && b.dataset.tr && !b.disabled) { trade(+b.dataset.tr); renderDorf(); update(); save(); return }
+  if (b && b.dataset.spec && !b.disabled) {
+    const q = b.dataset.spec.split(":"), cur = specOf(q[0]), go = () => { if (setSpec(q[0], q[1])) { renderDorf(); renderTeam(); update(); save() } };
+    if (cur) popup("Spezialisierung wechseln?", "Wechsel zu <b>" + SPEC[q[0]][q[1]][0] + "</b> kostet " + fmt(SPEC_SWAP) + " $.", go); else go();
+    return;
+  }
+  if (b && b.dataset.b && !b.disabled) { build(b.dataset.b); renderDorf(); update(); save(); return }
+  if (b && b.dataset.x && !b.disabled) { exchange(b.dataset.x); renderDorf(); update(); save(); return }
+  if (b && b.dataset.k && !b.disabled) { if (S.craft[b.dataset.k]) equip(b.dataset.k); else craft(b.dataset.k); renderDorf(); update(); save(); return }
+  const s = e.target.closest("[data-u]");
+  if (s) { const i = +s.dataset.u; if (S.eq[i]) { S.eq[i] = null; renderDorf(); update(); save() } }
+};
+let sa = 0;
+$("sellAll").onclick = function () {
+  const t = totalDup(); if (t.n < 1) return;
+  if (!sa) { sa = 1; this.textContent = "Wirklich? " + t.n + " Duplikate für " + fmt(t.c) + " $ verkaufen (nochmal tippen)"; setTimeout(() => { sa = 0 }, 3000) }
+  else { sellAllDups(); sa = 0; renderTeam(); update(); save() }
+};
+$("exp").onclick = () => { save(); $("sav").value = enc(); $("imsg").textContent = "Export fertig. Text kopieren und gut aufbewahren." };
+$("cpy").onclick = () => {
+  const t = $("sav"); let ok = false;
+  try { t.select(); ok = document.execCommand("copy") } catch (e) { }
+  try { if (navigator.clipboard) navigator.clipboard.writeText(t.value) } catch (e) { }
+  $("imsg").textContent = ok ? "Kopiert." : "Falls nichts kopiert wurde: Text lang antippen und kopieren.";
+};
+let ic = 0;
+$("imp").onclick = function () {
+  const msg = $("imsg"), txt = $("sav").value.replace(/\s+/g, ""); let j;
+  try { if (txt.slice(0, 4) !== "BD1:") throw 0; const o = JSON.parse(decodeURIComponent(escape(atob(txt.slice(4))))); if (!o || o.v !== 1 || !o.s || typeof o.s.cards !== "object") throw 0; j = o.s }
+  catch (e) { msg.textContent = "Das ist kein gültiger Spielstand-Text."; ic = 0; return }
+  if (!ic) { ic = 1; msg.textContent = "Gültig. Das überschreibt deinen Spielstand. Nochmal auf Importieren tippen."; setTimeout(() => { ic = 0 }, 5000); return }
+  S = sane(j); last = Date.now(); save(); ic = 0; sel = null; renderTeam(); renderSk(); renderPacks(); update(); msg.textContent = "Spielstand importiert.";
+};
+$("rs").onclick = function () {
+  if (!rs) { rs = 1; this.textContent = "Wirklich zurücksetzen? Nochmal tippen"; setTimeout(() => { rs = 0; this.textContent = "Spielstand zurücksetzen" }, 3000) }
+  else { S = def(); last = Date.now(); $("res").innerHTML = ""; save(); rs = 0; this.textContent = "Spielstand zurücksetzen"; renderTeam(); renderSk(); renderPacks(); update() }
+};
+let rs = 0;
+$("pv").onclick = e => { if (!pvBusy) return; if (e.target.closest && e.target.closest("#pvdone")) return; if (pvShown < (pvOut ? pvOut.length : 0)) pvReady(); else pvClose() };
+$("pvdone").onclick = () => pvClose();
+$("sh-x").onclick = () => { popFn = null; $("sheet").classList.remove("on") };
+$("sh-ok").onclick = () => { const f = popFn; popFn = null; $("sheet").classList.remove("on"); if (f) f() };
+$("sheet").onclick = e => { if (e.target.id === "sheet") { popFn = null; $("sheet").classList.remove("on") } };
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if ($("sheet").classList.contains("on")) { popFn = null; $("sheet").classList.remove("on"); return }
+  if (!pvBusy) return;
+  if (pvShown < (pvOut ? pvOut.length : 0)) pvReady(); else pvClose();
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest(".ifo");
+  if (b) sheet(b.dataset.i);
+});
+
+// ===== Takt =====
+let last = S.t;
+function offlineReport(st, seconds, before, capped) {
+  const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60);
+  const time = h ? h + " Std. " + m + " Min." : m ? m + " Min." : "unter 1 Min.";
+  const gains = [
+    ["Münzen", S.coins - before.coins], ["Mini-Packs", S.mini - before.mini],
+    ["Standard-Packs", S.packs - before.packs], ["Premium-Packs", S.prem - before.prem],
+    ["Erz", S.mat.erz - before.erz], ["Stoff", S.mat.stoff - before.stoff],
+    ["Kristalle", S.mat.kristall - before.kristall], ["Ruhm", S.ruhm - before.ruhm],
+    ["Scherben", S.sherb - before.sherb], ["Dungeon-Beute", lootSum() - before.loot]
+  ].filter(x => x[1] > 0).map(x => x[0] + " +" + fmt(x[1]));
+  const result = st.waves + " Wellen in " + st.runs + " Runs";
+  const capNote = capped ? " · Offline-Limit erreicht" : "";
+  const rewards = gains.length ? gains.join(" · ") : "Keine zusätzlichen Ressourcen";
+  $("sh-t").textContent = "Während du weg warst";
+  $("sh-b").innerHTML = "<b>" + result + "</b><br><span class=mut>" + time + capNote + " · Rekord: " + before.best + " → " + S.best + "</span><br><br><b>Belohnungen</b><br>" + rewards;
+  $("sh-x").textContent = "Weiter"; $("sh-ok").style.display = "none";
+  popFn = null; $("sheet").classList.add("on");
+}
+function step() {
+  const n = Date.now(), g = Math.max(0, (n - last) / 1000); last = n;
+  if (runActive()) {
+    if (g > 12) {
+      const before = {coins:S.coins,mini:S.mini,packs:S.packs,prem:S.prem,erz:S.mat.erz,stoff:S.mat.stoff,kristall:S.mat.kristall,ruhm:S.ruhm,sherb:S.sherb,best:S.best,loot:lootSum()};
+      const limit = (8 + skl("store") + 0.5 * skl("pioneer") + psl("off")) * 3600, seconds = Math.min(g, limit);
+      const st = advance(seconds);
+      offlineReport(st, seconds, before, g > limit);
+    } else {
+      const lb = S.last; advance(g);
+      if (S.last !== lb && S.last && S.last.w && g < 1.5) {
+        const L = S.last;
+        if (L.p) flash("GROSSBOSS BESIEGT", 1);
+        else if (L.m) flash("MINI-BOSS BESIEGT");
+        else if (L.f % 10 === 0) flash("WELLE " + L.f + " · " + ((modOf(L.f) || {}).n || ""));
+      }
+    }
+  }
+  tickBuild();
+  autoTick();
+  update();
+}
+
+renderPacks(); renderTeam(); renderSk(); renderDcards(); renderDorf();
+step();
+setInterval(step, 300);
+setInterval(save, 5000);
+document.addEventListener("visibilitychange", save);
+addEventListener("pagehide", save);
+
+</script>
+</body>
+</html>
