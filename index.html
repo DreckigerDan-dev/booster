@@ -276,6 +276,12 @@ button:disabled{opacity:.35}
   <h2>Ausrüstung<button class="ifo" data-i="i_eq">i</button></h2>
   <div class="card" id="eqs"></div>
   <div id="craft"></div>
+  <h2>Zubehör<button class="ifo" data-i="i_acc">i</button></h2>
+  <div id="accs"></div>
+  <h2>Garten &amp; Küche<button class="ifo" data-i="i_kitchen">i</button></h2>
+  <div id="kitchen"></div>
+  <h2>Begleiter<button class="ifo" data-i="i_pets">i</button></h2>
+  <div id="pets"></div>
 </section>
 
 <section class="scr" id="s5">
@@ -336,7 +342,7 @@ const SP=[
 ["u","gift","",["Netzweberin:r"]],["k","bers","",["Golembrecher:l"]]];
 const POOL=[];SP.forEach(s=>s[3].forEach(x=>{const p=x.split(":");POOL.push({id:POOL.length,n:p[0],e:s[2],cl:s[0],ab:s[1],r:p[1]})}));
 const maxT=()=>5+(S.slots||0);
-const def=()=>({coins:100,packs:3,mini:0,cards:{},team:[],wave:1,best:0,prestige:0,th:null,pend:null,used:{},back:{},teams:[{team:[],back:{}},{team:[],back:{}},{team:[],back:{}}],ti:0,sk:{},prem:0,slots:0,prog:0,hold:0,run:null,runEnd:null,mat:{erz:0,stoff:0,kristall:0},dorf:{schmiede:0,mauer:0,gasthaus:0,markt:0,archiv:0},bt:{},craft:{},eq:[null,null,null],ruhm:0,rbest:0,sherb:0,big:{},cd:{},boost:{heal:0,atk:0,prot:0},q:null,t:Date.now(),last:null,pp:0,pshop:{},loot:{auge:0,schleim:0,knochen:0,fluegel:0,kern:0},eqlv:{},spec:{},auto:{open:0,up:0,sell:0,keep:20},chal:null,focus:null});
+const def=()=>({coins:100,packs:3,mini:0,cards:{},team:[],wave:1,best:0,prestige:0,th:null,pend:null,used:{},back:{},teams:[{team:[],back:{}},{team:[],back:{}},{team:[],back:{}}],ti:0,sk:{},prem:0,slots:0,prog:0,hold:0,run:null,runEnd:null,mat:{erz:0,stoff:0,kristall:0},dorf:{schmiede:0,mauer:0,gasthaus:0,markt:0,archiv:0,garten:0},bt:{},craft:{},eq:[null,null,null],ruhm:0,rbest:0,sherb:0,big:{},cd:{},boost:{heal:0,atk:0,prot:0},q:null,t:Date.now(),last:null,pp:0,pshop:{},loot:{auge:0,schleim:0,knochen:0,fluegel:0,kern:0,kraut:0},eqlv:{},spec:{},auto:{open:0,up:0,sell:0,keep:20},chal:null,focus:null,pets:{},pet:null,meal:null,ht:0,acc:{amulett:null,siegel:null,ring:null},accOwn:{}});
 function load(){try{const j=JSON.parse(localStorage.getItem("boosterdungeon1"));
  if(j&&(j.cards||j.owned)){
   if(!j.cards){j.cards={};for(const id in j.owned)j.cards[id]={lv:Math.min(10,j.owned[id]),dup:0};delete j.owned}
@@ -353,9 +359,10 @@ function norm(s){
  s.rbest=Math.max(0,Math.floor(+s.rbest||0));
  s.sherb=Math.max(0,Math.floor(+s.sherb||0));
  s.prestige=Math.max(0,Math.floor(+s.prestige||0));
- s.dorf=Object.assign({schmiede:0,mauer:0,gasthaus:0,markt:0,archiv:0},s.dorf||{});
+ s.dorf=Object.assign({schmiede:0,mauer:0,gasthaus:0,markt:0,archiv:0,garten:0},s.dorf||{});
  s.pp=Math.max(0,Math.floor(+s.pp||0));s.pshop=s.pshop||{};s.eqlv=s.eqlv||{};s.spec=s.spec||{};
- s.loot=Object.assign({auge:0,schleim:0,knochen:0,fluegel:0,kern:0},s.loot||{});
+ s.loot=Object.assign({auge:0,schleim:0,knochen:0,fluegel:0,kern:0,kraut:0},s.loot||{});
+ s.pets=s.pets||{};s.accOwn=s.accOwn||{};s.acc=Object.assign({amulett:null,siegel:null,ring:null},s.acc||{});
  s.auto=Object.assign({open:0,up:0,sell:0,keep:20},s.auto||{});
  s.bt=s.bt||{};s.craft=s.craft||{};
  s.cd=s.cd||{};
@@ -406,6 +413,7 @@ function foes(w){
  }
  const ch=chalOf();
  if(ch){if(ch.extra)L.push(mon(L.length));if(ch.hp)L.forEach(u=>{u.hp*=ch.hp;u.mh*=ch.hp});if(ch.at)L.forEach(u=>u.at*=ch.at)}
+ const bs=accB().boss/100;if(bs)L.forEach(u=>{if(u.boss){u.hp*=1-bs;u.mh*=1-bs}});
  return L;
 }
 const sumA=(T,k)=>alive(T).reduce((a,x)=>a+(x.ab[k]||0),0);
@@ -504,6 +512,7 @@ const DORF={
  mauer:{n:"Mauer",max:25,time:90,eff:"+2 % Leben aller Karten pro Stufe",cost:l=>({erz:Math.ceil(30*Math.pow(1.6,l))})},
  gasthaus:{n:"Gasthaus",max:15,time:150,eff:"+2 % Heilung zwischen den Wellen pro Stufe",cost:l=>({erz:Math.ceil(20*Math.pow(1.6,l)),stoff:Math.ceil(10*Math.pow(1.6,l))})},
  markt:{n:"Markt",max:20,time:180,eff:"+1,5 % Münzen pro Welle pro Stufe",cost:l=>({c:Math.round(4000*Math.pow(1.8,l))})},
+ garten:{n:"Garten",max:10,time:120,eff:"Lässt Kräuter für die Küche wachsen (mehr je Stufe)",cost:l=>({erz:Math.ceil(15*Math.pow(1.6,l)),stoff:Math.ceil(5*Math.pow(1.6,l))})},
  archiv:{n:"Runenarchiv",max:10,time:240,eff:"+1 % seltene Karten in Mini-, Standard- und Klassen-Packs pro Stufe",cost:l=>({k:Math.ceil(2*Math.pow(1.7,l)),c:Math.round(2500*Math.pow(1.5,l))})}
 };
 // Ausrüstung: drei Teile pro Familie, drei Slots im Team, alle drei Teile einer Familie geben den Satzbonus
@@ -1226,6 +1235,9 @@ const INFO = {
   i_karten: { t: "Karten", b: "Bis Stufe 10 kostet eine Stufe nur Duplikate, danach ein Duplikat plus Münzen. Dungeon-Karten kosten Scherben. Höchststufe: 250 gewöhnlich und selten, 500 episch, 1000 legendär. Ab Stufe 25, 50 und 100 werden Fähigkeiten stärker, auf Höchststufe noch einmal. „Auf Maximum“ verbessert so oft, wie Duplikate und Münzen reichen – bei einer Karte, im Team oder in der ganzen Sammlung." },
   i_team: { t: "Team und Angriffsreihenfolge", b: "Vorne stehen bis zu 3 Karten, dahinter der Rest. Gegner greifen so an: 1. eine Karte mit Spott, 2. deine als Ziel markierte Karte, 3. die erste Karte der Vorderreihe. Die Hinterreihe wird erst getroffen, wenn vorne niemand mehr steht – außer du markierst dort eine Karte. Flächen- und Kettenangriffe treffen mehrere. Tippe auf ein freies + Feld, um eine Karte direkt zu wählen. Änderungen gelten ab der nächsten Welle." },
   i_runb: { t: "Eingreifen", b: "Während ein Run läuft, kannst du deinem Team mit drei Knöpfen helfen. Jeder wirkt einmal auf die nächste Welle und lädt danach wieder auf. Heilen: Jede Karte bekommt 35 % ihres Lebens zurück (Aufladen 60 s). Verstärkung: +50 % Angriff (Aufladen 120 s). Schutz: +30 Rüstung, also weniger erlittener Schaden (Aufladen 90 s). Kriegstrommel im Prestige-Shop verkürzt das Aufladen. Ohne Eingreifen läuft alles automatisch weiter – es ist nur eine Hilfe für schwere Wellen." },
+  i_acc: { t: "Zubehör", b: "Amulett, Siegel und Ring haben eigene Plätze und zählen zusätzlich zu den drei Ausrüstungsplätzen. In jedem Platz trägt das Team ein Teil; wechseln ist jederzeit kostenlos. Zubehör wird aus Dungeon-Beute gebaut. Werkmeister und Feinschmied machen es günstiger." },
+  i_kitchen: { t: "Garten und Küche", b: "Der Garten lässt Kräuter wachsen, auch wenn das Spiel zu ist – bis das Kräuterlager voll ist. Höhere Gartenstufen bringen mehr Kräuter und ein größeres Lager. In der Küche kochst du daraus Mahlzeiten. Eine Mahlzeit gibt für eine Zeit einen Bonus. Es wirkt immer nur eine: Eine neue ersetzt die alte. Vorratslager verlängert die Dauer um 10 % je Stufe." },
+  i_pets: { t: "Begleiter", b: "Begleiter zähmst du mit Münzen und Dungeon-Beute. Jeder gibt dem ganzen Team einen eigenen Dauerbonus. Nur einer ist aktiv, wechseln ist kostenlos. Mit Münzen und Kräutern verbesserst du einen Begleiter bis Stufe 10. Kein Begleiter ist der beste – nimm den, der zu deinem Team passt." },
   i_chal: { t: "Herausforderungen", b: "Freiwillig: Eine Herausforderung macht jede Welle schwerer und erhöht dafür Münzen oder Dungeon-Beute. Wähle sie, bevor du einen Run startest – während eines Runs ist sie gesperrt. Es gibt keine beste Wahl: Ein Team mit viel Heilung kommt mit anderen Herausforderungen klar als eines mit viel Angriff." },
   i_trade: { t: "Händler und Dungeon-Beute", b: "Gewonnene Wellen können Spinnenaugen, Schleimklumpen, Knochensplitter, Fledermausflügel oder Golemkerne geben. Mini-Bosse geben immer 1 Teil, Großbosse 2. Golemkerne werden ab Welle 30 häufiger. Die Chance steigt mit Plünderer, Beutesinn, Kartografie und Spinnenjäger-Ausrüstung. Beim Händler tauschst du Beute gegen Münzen und Material oder kaufst fehlende Teile." },
   i_prestige: { t: "Prestige", b: "Prestige setzt Welle und Rekord zurück. Karten, Team, Dorf, Fertigkeiten, Ausrüstung und Vorräte bleiben. Dafür gibt es dauerhaft +5 % Münzen und Prestige-Punkte für den Shop. Das Ziel steigt mit jedem Prestige um 50 Wellen. Ein laufender Run muss vorher aufgegeben werden (Team-Tab)." },
@@ -1396,6 +1408,12 @@ function sane(j) {
   while (o.eq.length < 3) o.eq.push(null);
   o.eqlv = {}; for (const k in (j.eqlv || {})) if (o.craft[k]) o.eqlv[k] = Math.floor(num(j.eqlv[k], 0, 10, 0));
   o.focus = cards[j.focus] ? +j.focus : null;
+  o.pets = {}; for (const k in (j.pets || {})) if (PETS[k]) o.pets[k] = Math.floor(num(j.pets[k], 1, PET_MAX, 1));
+  o.pet = o.pets[j.pet] ? j.pet : null;
+  o.meal = j.meal && MEALS[j.meal.id] ? { id: j.meal.id, until: num(j.meal.until, 0, Date.now() + 864e5, 0) } : null;
+  o.ht = Date.now();
+  o.accOwn = {}; for (const k in (j.accOwn || {})) if (accItem(k)) o.accOwn[k] = 1;
+  o.acc = {}; for (const sl in ACC) { const v = (j.acc || {})[sl]; o.acc[sl] = ACC[sl].items[v] && o.accOwn[v] ? v : null }
   o.ruhm = Math.floor(num(j.ruhm, 0, 1e9, 0)); o.rbest = Math.floor(num(j.rbest, 0, 1e9, 0)); o.sherb = Math.floor(num(j.sherb, 0, 1e9, 0));
   o.big = {}; for (const k in (j.big || {})) if (BIG[k] && j.big[k]) o.big[k] = 1;
   o.cd = {}; for (const k in (j.cd || {})) if (RUNB[k]) o.cd[k] = Math.max(0, +j.cd[k] || 0);
@@ -1551,11 +1569,93 @@ function renderDorf() {
     }
   }
   c.innerHTML = h;
-  renderTrade();
+  renderTrade(); renderAcc(); renderKitchen(); renderPets();
 }
 
+// ===== Begleiter, Garten & Küche, Zubehör =====
+const PETS={
+ rabe:{n:"Rabe",d:"+3 % Chance auf Dungeon-Beute je Stufe",cost:{c:3000,fluegel:4},k:"beute",v:3},
+ wolf:{n:"Wolf",d:"+2 % Angriff je Stufe",cost:{c:3000,knochen:5},k:"at",v:2},
+ kroete:{n:"Panzerkröte",d:"+2 % Leben je Stufe",cost:{c:3000,schleim:5},k:"hp",v:2},
+ fuchs:{n:"Goldfuchs",d:"+3 % Münzen je Stufe",cost:{c:5000,auge:4},k:"gold",v:3},
+ eule:{n:"Nachteule",d:"+2 % Heilung zwischen den Wellen je Stufe und +15 Min. Offline-Zeit je Stufe",cost:{c:5000,kern:1},k:"heal",v:2}
+};
+const PET_MAX=10;
+function petUpCost(id){const l=(S.pets||{})[id]||1;return{c:Math.round(800*Math.pow(1.6,l)),kraut:2*l}}
+function petB(){const o={at:0,hp:0,gold:0,beute:0,heal:0,off:0};const id=S.pet,P=PETS[id],l=(S.pets||{})[id]||0;if(!P||!l)return o;o[P.k]=P.v*l;if(P.k==="heal")o.off=0.25*l;return o}
+function buyPet(id){const P=PETS[id];if(!P||S.pets[id]||!canPay(P.cost))return false;pay(P.cost);S.pets[id]=1;if(!S.pet)S.pet=id;return true}
+function upPet(id){const l=S.pets[id]||0;if(!l||l>=PET_MAX)return false;const c=petUpCost(id);if(!canPay(c))return false;pay(c);S.pets[id]=l+1;return true}
+
+// Garten: produziert Kräuter, auch offline (bis zur Lagergrenze)
+function herbRate(){const l=S.dorf.garten||0;return l?2+2*l:0}
+function herbCap(){return 20+15*(S.dorf.garten||0)}
+function herbTick(){
+ const n=Date.now();if(!S.ht){S.ht=n;return}
+ const r=herbRate();if(!r){S.ht=n;return}
+ const per=3600000/r,k=Math.floor((n-S.ht)/per);if(k<1)return;
+ S.ht+=k*per;S.loot.kraut=Math.min(herbCap(),(S.loot.kraut||0)+k);
+}
+const MEALS={
+ eintopf:{n:"Kräutereintopf",d:"+15 % Angriff",min:30,cost:{kraut:4},at:15},
+ brei:{n:"Schleimbrei",d:"+15 % Leben",min:30,cost:{kraut:3,schleim:3},hp:15},
+ suppe:{n:"Knochensuppe",d:"+10 % Heilung zwischen den Wellen",min:45,cost:{kraut:3,knochen:3},heal:10},
+ spiess:{n:"Spinnenspieß",d:"+25 % Dungeon-Beute-Chance",min:30,cost:{kraut:3,auge:3},beute:25},
+ pastete:{n:"Goldpastete",d:"+20 % Münzen",min:45,cost:{kraut:5,c:2000},gold:20},
+ festmahl:{n:"Festmahl",d:"+8 % Angriff, +8 % Leben, +10 % Münzen",min:60,cost:{kraut:8,fluegel:2,kern:1},at:8,hp:8,gold:10}
+};
+function mealOn(){const m=S.meal;return m&&MEALS[m.id]&&m.until>Date.now()?MEALS[m.id]:null}
+function mealB(){const M=mealOn()||{};return{at:M.at||0,hp:M.hp||0,heal:M.heal||0,beute:M.beute||0,gold:M.gold||0}}
+function cook(id){const M=MEALS[id];if(!M||!canPay(M.cost))return false;pay(M.cost);S.meal={id,until:Date.now()+M.min*60000*(1+0.1*skl("store"))};qAdd("craft",1);return true}
+
+// Zubehör: drei eigene Plätze, je ein Teil aktiv
+const ACC={
+ amulett:{n:"Amulett",items:{
+  a_kraft:{n:"Amulett der Kraft",d:"+6 % Angriff",cost:{c:4000,auge:5,kern:1},at:6},
+  a_leben:{n:"Amulett des Lebens",d:"+8 % Leben",cost:{c:4000,schleim:6,kern:1},hp:8},
+  a_quelle:{n:"Quellenamulett",d:"+6 % Heilung zwischen den Wellen",cost:{c:5000,kraut:6,kern:1},heal:6}}},
+ siegel:{n:"Siegel",items:{
+  s_jaeger:{n:"Siegel des Jägers",d:"Bosse haben −15 % Leben",cost:{c:6000,knochen:8,kern:2},boss:15},
+  s_mauer:{n:"Siegel der Mauer",d:"+6 Rüstung fürs Team",cost:{c:6000,schleim:8,kern:2},ruest:6},
+  s_eile:{n:"Siegel der Eile",d:"Kämpfe dauern 8 % kürzer",cost:{c:6000,fluegel:5,kern:2},speed:8}}},
+ ring:{n:"Ring",items:{
+  r_krit:{n:"Ring der Schärfe",d:"+4 % Krit-Chance für Karten mit Krit",cost:{c:5000,auge:6,fluegel:2},krit:4},
+  r_gold:{n:"Goldring",d:"+10 % Münzen",cost:{c:5000,knochen:4,fluegel:3},gold:10},
+  r_beute:{n:"Ring des Sammlers",d:"+10 % Dungeon-Beute-Chance",cost:{c:5000,schleim:4,fluegel:3},beute:10}}}
+};
+function accItem(id){for(const s in ACC)if(ACC[s].items[id])return ACC[s].items[id];return null}
+function accB(){const o={at:0,hp:0,heal:0,boss:0,ruest:0,speed:0,krit:0,gold:0,beute:0};for(const s in ACC){const it=ACC[s].items[(S.acc||{})[s]];if(it)for(const k in o)o[k]+=it[k]||0}return o}
+function craftAcc(id){const it=accItem(id);if(!it||S.accOwn[id])return false;const c={...it.cost};for(const x in c)c[x]=Math.ceil(c[x]*craftMult());if(!canPay(c))return false;pay(c);S.accOwn[id]=1;qAdd("craft",1);return true}
+function wearAcc(slot,id){if(!ACC[slot]||!ACC[slot].items[id]||!S.accOwn[id])return false;S.acc[slot]=S.acc[slot]===id?null:id;return true}
+
+function renderKitchen(){
+ const el=$("kitchen");if(!el)return;const M=mealOn(),left=M?Math.ceil((S.meal.until-Date.now())/60000):0,l=S.dorf.garten||0;
+ let h='<div class="card"><b>Kräuter: '+(S.loot.kraut||0)+' / '+herbCap()+'</b><div class="mut">'+(l?'Der Garten (Stufe '+l+') wächst '+herbRate()+' Kräuter pro Stunde, auch wenn das Spiel zu ist. Ist das Lager voll, wächst nichts nach.':'Baue oben den <b>Garten</b>, damit Kräuter wachsen. Kräuter gibt es auch beim Händler.')+'</div>'+
+  '<div class="mut">'+(M?'Aktive Mahlzeit: <b>'+M.n+'</b> ('+M.d+') · noch '+left+' Min.':'Keine Mahlzeit aktiv. Es wirkt immer nur eine – eine neue ersetzt die alte.')+'</div></div>';
+ for(const id in MEALS){const X=MEALS[id];h+='<div class="row"><span class="ico" style="background:#6b4a2a;color:#fff">K</span><span><span class="t1">'+X.n+'</span><span class="t2">'+X.d+' für '+Math.round(X.min*(1+0.1*skl("store")))+' Min.</span><span class="t2">Kosten: '+matStr(X.cost)+'</span></span><button class="sm" data-cook="'+id+'" '+(canPay(X.cost)?'':'disabled')+'>Kochen</button></div>'}
+ el.innerHTML=h;
+}
+function renderPets(){
+ const el=$("pets");if(!el)return;
+ let h='<div class="mut">Ein Begleiter gibt dem ganzen Team einen Dauerbonus. Du kannst mehrere besitzen, aber nur einer ist aktiv – wechseln ist kostenlos. Verbessern kostet Münzen und Kräuter.</div>';
+ for(const id in PETS){const P=PETS[id],l=S.pets[id]||0,on=S.pet===id,uc=petUpCost(id);
+  h+='<div class="row"><span class="ico" style="background:'+(on?'var(--acc)':'var(--card2)')+';color:'+(on?'var(--ink)':'var(--tx)')+'">'+P.n[0]+'</span><span><span class="t1">'+P.n+(l?' · Stufe '+l+'/'+PET_MAX:'')+(on?' · aktiv':'')+'</span><span class="t2">'+P.d+(l?' (jetzt +'+(P.v*l)+' %)':'')+'</span>'+
+   (l?'<span class="t2">'+(l>=PET_MAX?'Max. Stufe':'Nächste Stufe: '+matStr(uc))+'</span>':'<span class="t2">Kosten: '+matStr(P.cost)+'</span>')+'</span>'+
+   (l?'<span style="display:grid;gap:4px"><button class="sm'+(on?' b2':'')+'" data-pet="'+id+'" '+(on?'disabled':'')+'>'+(on?'Aktiv':'Mitnehmen')+'</button><button class="sm b2" data-petup="'+id+'" '+(l>=PET_MAX||!canPay(uc)?'disabled':'')+'>+1</button></span>':'<button class="sm" data-petbuy="'+id+'" '+(canPay(P.cost)?'':'disabled')+'>Zähmen</button>')+'</div>'}
+ el.innerHTML=h;
+}
+function renderAcc(){
+ const el=$("accs");if(!el)return;
+ let h='<div class="mut">Zubehör hat eigene Plätze und zählt zusätzlich zur normalen Ausrüstung. In jedem Platz trägt dein Team ein Teil.</div>';
+ for(const s in ACC){const A=ACC[s],cur=S.acc[s];h+='<div class="mut" style="margin-top:8px"><b>'+A.n+'</b>: '+(cur?A.items[cur].n:'leer')+'</div>';
+  for(const id in A.items){const it=A.items[id],own=!!S.accOwn[id],on=cur===id,c={...it.cost};for(const x in c)c[x]=Math.ceil(c[x]*craftMult());
+   h+='<div class="row"><span class="ico" style="background:#8a6bd0;color:#fff">'+A.n[0]+'</span><span><span class="t1">'+it.n+(on?' · getragen':'')+'</span><span class="t2">'+it.d+'</span>'+(own?'':'<span class="t2">Kosten: '+matStr(c)+'</span>')+'</span>'+
+    (own?'<button class="sm'+(on?' b2':'')+'" data-acc="'+s+':'+id+'">'+(on?'Ablegen':'Anlegen')+'</button>':'<button class="sm" data-accc="'+id+'" '+(canPay(c)?'':'disabled')+'>Bauen</button>')+'</div>'}}
+ el.innerHTML=h;
+}
+
+
 // ===== Erweiterungen: Prestige-Shop, Dungeon-Beute, Händler, Spezialisierungen, Herausforderungen, Automatik =====
-const LOOTN={auge:"Spinnenauge",schleim:"Schleimklumpen",knochen:"Knochensplitter",fluegel:"Fledermausflügel",kern:"Golemkern"};
+const LOOTN={auge:"Spinnenauge",schleim:"Schleimklumpen",knochen:"Knochensplitter",fluegel:"Fledermausflügel",kern:"Golemkern",kraut:"Kräuter"};
 const PSHOP={
  atk:{n:"Ahnenklinge",d:"+4 % Angriff aller Karten je Stufe",max:10,base:1},
  hp:{n:"Ahnenschild",d:"+4 % Leben aller Karten je Stufe",max:10,base:1},
@@ -1607,7 +1707,9 @@ const TRADE=[
  {n:"Spinnenaugen kaufen",give:{c:1200},get:{auge:3}},
  {n:"Knochen kaufen",give:{c:1200},get:{knochen:3}},
  {n:"Flügel kaufen",give:{c:1500},get:{fluegel:2}},
- {n:"Golemkern kaufen",give:{c:5000},get:{kern:1}}
+ {n:"Golemkern kaufen",give:{c:5000},get:{kern:1}},
+ {n:"Kräuter kaufen",give:{c:900},get:{kraut:3}},
+ {n:"Kräuter verkaufen",give:{kraut:6},get:{c:250}}
 ];
 const SLOTN={waffe:"Waffe",ruestung:"Rüstung",werkzeug:"Werkzeug"};
 const BONN={at:"Angriff",hp:"Leben",ruest:"Rüstung",gold:"Münzen",heal:"Heilung",beute:"Dungeon-Beute"};
@@ -1616,16 +1718,16 @@ function psl(id){return (S.pshop&&S.pshop[id])||0}
 function pCost(id){return PSHOP[id].base*(psl(id)+1)}
 function specOf(id){return (S.spec||{})[id]||""}
 function chalOf(){return CHAL[S.chal]||null}
-function atkBonus(){return 0.04*psl("atk")+(specOf("schmiede")==="a"?0.1:0)}
-function hpBonus(){return 0.04*psl("hp")+(specOf("mauer")==="a"?0.1:0)}
-function critBonus(){return 2*psl("crit")+skl("scharf")+(specOf("schmiede")==="b"?5:0)}
-function armorBonus(){return 2*psl("armor")+skl("panzer")+(specOf("mauer")==="b"?5:0)}
-function healBonus(){return 0.03*psl("heal")+(specOf("gasthaus")==="a"?0.08:0)}
-function speedMult(){return Math.max(0.5,1-0.04*psl("speed")-(specOf("gasthaus")==="b"?0.08:0))}
-function goldMult(){return 1+0.05*psl("gold")+(specOf("markt")==="a"?0.1:0)}
+function atkBonus(){return (petB().at+mealB().at+accB().at)/100+0.04*psl("atk")+(specOf("schmiede")==="a"?0.1:0)}
+function hpBonus(){return (petB().hp+mealB().hp+accB().hp)/100+0.04*psl("hp")+(specOf("mauer")==="a"?0.1:0)}
+function critBonus(){return accB().krit+2*psl("crit")+skl("scharf")+(specOf("schmiede")==="b"?5:0)}
+function armorBonus(){return accB().ruest+2*psl("armor")+skl("panzer")+(specOf("mauer")==="b"?5:0)}
+function healBonus(){return (petB().heal+mealB().heal+accB().heal)/100+0.03*psl("heal")+(specOf("gasthaus")==="a"?0.08:0)}
+function speedMult(){return Math.max(0.5,1-accB().speed/100-0.04*psl("speed")-(specOf("gasthaus")==="b"?0.08:0))}
+function goldMult(){return 1+(petB().gold+mealB().gold+accB().gold)/100+0.05*psl("gold")+(specOf("markt")==="a"?0.1:0)}
 function tradeMult(){return Math.max(0.4,1-0.05*psl("trade")-0.04*skl("haendler")-(specOf("markt")==="b"?0.15:0))}
 function rareBonus(){return skl("luck")+(S.dorf.archiv||0)+psl("luck")+(specOf("archiv")==="a"?3:0)}
-function lootChance(){return Math.min(0.9,0.2+0.05*psl("loot")+0.04*skl("plunder")+(specOf("archiv")==="b"?0.1:0)+(eqB().beute||0)/100)}
+function lootChance(){return Math.min(0.9,0.2+0.05*psl("loot")+0.04*skl("plunder")+(specOf("archiv")==="b"?0.1:0)+((eqB().beute||0)+petB().beute+mealB().beute+accB().beute)/100)}
 function craftMult(){return Math.max(0.4,1-0.05*psl("craft")-0.05*skl("feinschmied"))}
 function buildMult(){return (S.big.bauleiter?0.8:1)*Math.max(0.5,1-0.06*psl("build"))}
 function startWave(){return 1+5*psl("jump")}
@@ -1805,6 +1907,13 @@ $("skl").onclick = e => {
 $("s4").onclick = e => {
   const b = e.target.closest("button");
   if (b && b.dataset.ku && !b.disabled) { eqUp(b.dataset.ku); renderDorf(); update(); save(); return }
+  if (b && !b.disabled && (b.dataset.cook || b.dataset.pet || b.dataset.petup || b.dataset.petbuy || b.dataset.acc || b.dataset.accc)) {
+    const d = b.dataset;
+    if (d.cook) { const M = mealOn(), go = () => { if (cook(d.cook)) { toast(MEALS[d.cook].n + " gekocht."); renderDorf(); renderTeam(); update(); save() } }; if (M) popup("Mahlzeit ersetzen?", "<b>" + M.n + "</b> wirkt noch. Die neue Mahlzeit ersetzt sie.", go); else go(); return }
+    if (d.pet) S.pet = d.pet; else if (d.petup) upPet(d.petup); else if (d.petbuy) buyPet(d.petbuy);
+    else if (d.acc) { const q = d.acc.split(":"); wearAcc(q[0], q[1]) } else if (d.accc) craftAcc(d.accc);
+    renderDorf(); renderTeam(); update(); save(); return;
+  }
   if (b && b.dataset.tr && !b.disabled) { trade(+b.dataset.tr); renderDorf(); update(); save(); return }
   if (b && b.dataset.spec && !b.disabled) {
     const q = b.dataset.spec.split(":"), cur = specOf(q[0]), go = () => { if (setSpec(q[0], q[1])) { renderDorf(); renderTeam(); update(); save() } };
@@ -1884,7 +1993,7 @@ function step() {
   if (runActive()) {
     if (g > 12) {
       const before = {coins:S.coins,mini:S.mini,packs:S.packs,prem:S.prem,erz:S.mat.erz,stoff:S.mat.stoff,kristall:S.mat.kristall,ruhm:S.ruhm,sherb:S.sherb,best:S.best,loot:lootSum()};
-      const limit = (8 + skl("store") + 0.5 * skl("pioneer") + psl("off")) * 3600, seconds = Math.min(g, limit);
+      const limit = (8 + skl("store") + 0.5 * skl("pioneer") + psl("off") + petB().off) * 3600, seconds = Math.min(g, limit);
       const st = advance(seconds);
       offlineReport(st, seconds, before, g > limit);
     } else {
@@ -1898,6 +2007,7 @@ function step() {
     }
   }
   tickBuild();
+  herbTick();
   autoTick();
   update();
 }
