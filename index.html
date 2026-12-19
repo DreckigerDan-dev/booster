@@ -416,7 +416,9 @@ function buffs(ids){
  return{n,raw,all,cm,fam:famCount(ids)};
 }
 const lvRun=id=>(S.run&&S.run.lv&&S.run.lv[id]!=null)?S.run.lv[id]:lvOf(id);
-const mkU=(c,bm,i,bk)=>{const lv=lvRun(c.id),b=base(c,lv),ab=abl(c,lv),m=bm.cm[c.cl]*famMult(bm.fam?bm.fam[c.ab]:1)*(1+(ab.selfhp||0)/100);return{n:c.n,ab,hp:b.hp*m,mh:b.hp*m,sh:b.hp*m*(ab.schild||0)/100,at:b.at*m*(1+(ab.ba||0)),i,pl:1,fz:c.id===S.focus,bk:bk!==undefined?bk:(i!==undefined&&isBack(c.id))}};
+const mkU0=(c,bm,i,bk)=>{const lv=lvRun(c.id),b=base(c,lv),ab=abl(c,lv),m=bm.cm[c.cl]*famMult(bm.fam?bm.fam[c.ab]:1)*(1+(ab.selfhp||0)/100);return{n:c.n,ab,hp:b.hp*m,mh:b.hp*m,sh:b.hp*m*(ab.schild||0)/100,at:b.at*m*(1+(ab.ba||0)),i,pl:1,fz:c.id===S.focus,bk:bk!==undefined?bk:(i!==undefined&&isBack(c.id))}};
+// Reihen- und Ziel-Boni aus dem Fertigkeitenbaum
+const mkU=(c,bm,i,bk)=>{const u=mkU0(c,bm,i,bk);if(u.fz&&skl("fokus")){const f=1+0.05*skl("fokus");u.hp*=f;u.mh*=f;u.sh*=f}if(u.bk&&skl("rueck"))u.at*=1+0.04*skl("rueck");if(!u.bk&&S.big.vorhut){u.hp*=1.1;u.mh*=1.1}return u};
 const alive=T=>T.filter(x=>x.hp>0);
 
 const ENE=["Ratte","Schleim","Fledermaus","Skelett","Spinne","Goblin","Wölfin","Golem","Geist","Oger","Wyvern","Dämon","Vampir","Titan"];
@@ -447,7 +449,7 @@ function foes(w){
  }
  const ch=chalOf();
  if(ch){if(ch.extra)L.push(mon(L.length));if(ch.hp)L.forEach(u=>{u.hp*=ch.hp;u.mh*=ch.hp});if(ch.at)L.forEach(u=>u.at*=ch.at)}
- const bs=accB().boss/100;if(bs)L.forEach(u=>{if(u.boss){u.hp*=1-bs;u.mh*=1-bs}});
+ const bs=Math.min(0.6,accB().boss/100+0.03*skl("bossj"));if(bs)L.forEach(u=>{if(u.boss){u.hp*=1-bs;u.mh*=1-bs}});
  return L;
 }
 const sumA=(T,k)=>alive(T).reduce((a,x)=>a+(x.ab[k]||0),0);
@@ -703,7 +705,7 @@ function resolve(){
   S.last={w:1,f:w,c,p:gb,m:mb};
  }else{
   // Niederlage zahlt anteilig und startet automatisch einen neuen Run ab Welle 1
-  const c=Math.round((3+w*2)*IDLE.lossShare*(1+0.05*skl("loot")+0.03*skl("fortune"))*(1+0.05*(S.prestige||0))*dex*(1+e.gold/100+bt/100)*goldMult()*(1+0.1*psl("loss")));
+  const c=Math.round((3+w*2)*IDLE.lossShare*(1+0.05*skl("loot")+0.03*skl("fortune"))*(1+0.05*(S.prestige||0))*dex*(1+e.gold/100+bt/100)*goldMult()*(1+0.1*psl("loss")+0.05*skl("trost")));
   S.coins+=c;S.best=Math.max(S.best,w-1);qAdd("coins",c);
   S.last={w:0,f:w,c,p:false,m:false};
   S.wave=startWave();S.th=null;S.used={};S.prog=0;S.hold=IDLE.hold;
@@ -740,20 +742,30 @@ const SKM={
  pioneer:{n:"Wegkundig",max:5,base:100},weapon:{n:"Klingenlehre",max:5,base:90},vital:{n:"Robuste Rüstung",max:5,base:90},
  medic:{n:"Feldküche",max:5,base:90},fortune:{n:"Schatzkunde",max:5,base:110},salvage:{n:"Bergung",max:5,base:100},
  haendler:{n:"Feilscher",max:5,base:90},plunder:{n:"Plünderer",max:5,base:90},feinschmied:{n:"Feinschmied",max:5,base:100},
- scharf:{n:"Scharfblick",max:5,base:120},panzer:{n:"Panzerung",max:5,base:120}
+ scharf:{n:"Scharfblick",max:5,base:120},panzer:{n:"Panzerung",max:5,base:120},
+ bossj:{n:"Bossjäger",max:5,base:110},fokus:{n:"Leibwache",max:5,base:90},rueck:{n:"Rückhalt",max:5,base:100},
+ verkauf:{n:"Duplikathändler",max:5,base:70},trost:{n:"Trostpflaster",max:5,base:60},
+ kraeuter:{n:"Gärtner",max:5,base:80},koch:{n:"Feinschmecker",max:5,base:90},
+ tier:{n:"Tierpflege",max:5,base:100},reise:{n:"Wegweiser",max:5,base:90},duell:{n:"Kartenspieler",max:5,base:80}
 };
 // Skillbaum: drei Zweige, kleine Knoten (Münzen) und große Knoten (Material + Ruhm)
 const TREE=[
-{n:"Kampf",col:"#e05a4f",nodes:["war","weapon","scharf","tough","vital","panzer","heal","herb","medic","fast","wiedergeburt"]},
-{n:"Reichtum",col:"#e0a020",nodes:["loot","fortune","haendler","plunder","rich","luck","second"]},
-{n:"Werkstatt",col:"#4f86b8",nodes:["store","pioneer","salvage","feinschmied","bauleiter","schmiedekunst"]}
+{n:"Kampf",col:"#e05a4f",nodes:["war","weapon","scharf","tough","vital","panzer","heal","herb","medic","fast","bossj","fokus","rueck","wiedergeburt","vorhut"]},
+{n:"Reichtum",col:"#e0a020",nodes:["loot","fortune","haendler","plunder","rich","luck","second","verkauf","trost"]},
+{n:"Werkstatt",col:"#4f86b8",nodes:["store","pioneer","salvage","feinschmied","kraeuter","koch","bauleiter","schmiedekunst","meisterkoch"]},
+{n:"Abenteuer",col:"#57d36b",nodes:["tier","reise","duell","rudel","schatzjaeger","champion"]}
 ];
 const BIG={
  wiedergeburt:{n:"Wiedergeburt",req:["war",5],cost:{erz:300,ruhm:3},eff:"Team startet jede Welle mit +20 % Leben"},
  bauleiter:{n:"Bauleiter",req:["store",3],cost:{erz:300,ruhm:2},eff:"Bauzeit im Dorf −20 %"},
- schmiedekunst:{n:"Schmiedekunst",req:["store",2],cost:{stoff:40,ruhm:2},eff:"Ausrüstung kostet 15 % weniger Material"}
+ schmiedekunst:{n:"Schmiedekunst",req:["store",2],cost:{stoff:40,ruhm:2},eff:"Ausrüstung kostet 15 % weniger Material"},
+ vorhut:{n:"Vorhut",req:["fokus",3],cost:{erz:400,stoff:40,ruhm:3},eff:"Karten in der Vorderreihe +10 % Leben"},
+ meisterkoch:{n:"Meisterkoch",req:["koch",3],cost:{stoff:60,k:3,ruhm:3},eff:"Mahlzeiten wirken 50 % stärker"},
+ rudel:{n:"Rudelführer",req:["tier",3],cost:{erz:300,k:4,ruhm:4},eff:"Dein zweitbester Begleiter hilft mit halber Stärke mit"},
+ schatzjaeger:{n:"Schatzjäger",req:["reise",3],cost:{erz:250,stoff:50,ruhm:3},eff:"Ein vierter Expeditionsplatz"},
+ champion:{n:"Champion",req:["duell",3],cost:{stoff:40,k:2,ruhm:3},eff:"+1 Tisch-Marke für jeden Duell-Sieg"}
 };
-const SKD={war:"+3 % Angriff",weapon:"+2 % Angriff",tough:"+3 % Leben",vital:"+2 % Leben",heal:"+4 % Heilung",herb:"+2 % Heilung nach jeder Welle",medic:"+2 % Heilung zwischen Wellen",luck:"+1 % selten",rich:"Pack +1 Karte",second:"3 % doppelt",loot:"+5 % Münzen",fortune:"+3 % Münzen pro Welle",store:"+1 h offline",pioneer:"+30 Min. Offline-Zeit",salvage:"+1 Erz je 2 Stufen; Großboss: +1 Stoff je 3",fast:"−8 % Aktionszeit",haendler:"Händler und Wechselstube −4 %",plunder:"+4 % Chance auf Dungeon-Beute",feinschmied:"Herstellen und Verbessern −5 %",scharf:"+1 % Krit-Chance für Karten mit Krit",panzer:"+1 Rüstung fürs Team"};
+const SKD={war:"+3 % Angriff",weapon:"+2 % Angriff",tough:"+3 % Leben",vital:"+2 % Leben",heal:"+4 % Heilung",herb:"+2 % Heilung nach jeder Welle",medic:"+2 % Heilung zwischen Wellen",luck:"+1 % selten",rich:"Pack +1 Karte",second:"3 % doppelt",loot:"+5 % Münzen",fortune:"+3 % Münzen pro Welle",store:"+1 h offline",pioneer:"+30 Min. Offline-Zeit",salvage:"+1 Erz je 2 Stufen; Großboss: +1 Stoff je 3",fast:"−8 % Aktionszeit",haendler:"Händler und Wechselstube −4 %",plunder:"+4 % Chance auf Dungeon-Beute",feinschmied:"Herstellen und Verbessern −5 %",scharf:"+1 % Krit-Chance für Karten mit Krit",panzer:"+1 Rüstung fürs Team",bossj:"Bosse haben −3 % Leben",fokus:"Als Ziel markierte Karte +5 % Leben",rueck:"Karten in der Hinterreihe +4 % Angriff",verkauf:"+5 % Verkaufspreis für Duplikate",trost:"+5 % Münzen bei Niederlagen",kraeuter:"Garten +1 Kraut pro Stunde",koch:"Mahlzeiten wirken 8 % länger",tier:"Begleiter-Bonus +10 %",reise:"Expeditionen bringen 8 % mehr",duell:"Kartentisch +10 % Münzen"};
 function buyBig(id){
  const B=BIG[id];if(!B||S.big[id])return false;
  if(skl(B.req[0])<B.req[1]||!canPay(B.cost))return false;
@@ -1365,7 +1377,7 @@ const INFO = {
   i_dorf: { t: "Dorf", b: "Mini-Boss +1 Erz. Großboss +3 Erz und +1 Stoff. Jede 100. Welle +1 Kristall. Bauzeiten laufen weiter, auch wenn das Spiel zu ist. Ab Stufe 5 wählst du für jedes Gebäude eine von zwei Spezialisierungen. Die erste Wahl ist gratis, ein Wechsel kostet 2.000 Münzen. Keine Richtung ist die richtige – sie passen nur zu unterschiedlichen Teams." },
   i_exch: { t: "Wechselstube", b: "Der Kurs ist fest und wird nicht besser. Kristall ist bewusst teuer." },
   i_eq: { t: "Ausrüstung", b: "Die drei Slots gelten fürs ganze Team. Drei Teile derselben Familie geben zusätzlich den Satzbonus. Hergestellte Teile lassen sich bis +10 verbessern: Jede Stufe gibt +15 % auf die Werte des Teils (nicht auf den Satzbonus) und kostet Erz, Knochensplitter und Münzen. Spinnenjäger und Knochenschmied brauchen Dungeon-Beute – die gibt es in Wellen oder beim Händler." },
-  i_skill: { t: "Fertigkeiten", b: "Kleine Knoten kosten Münzen. Große Knoten kosten Material und Ruhm. Ruhm: ein Punkt pro 5 Wellen Rekord und für Tagesaufträge. Große Knoten brauchen zuerst eine Vorstufe (z. B. Kriegsschule 5 für Wiedergeburt, Vorratslager 2 bzw. 3 für Schmiedekunst und Bauleiter), dann Material und Ruhm. Umlernen gibt 80 % der Münzen und alles Material zurück – es gibt keine perfekte Verteilung." },
+  i_skill: { t: "Fertigkeiten", b: "Kleine Knoten kosten Münzen. Große Knoten kosten Material und Ruhm. Ruhm: ein Punkt pro 5 Wellen Rekord und für Tagesaufträge. Große Knoten brauchen zuerst eine Vorstufe (z. B. Kriegsschule 5 für Wiedergeburt, Vorratslager 2 bzw. 3 für Schmiedekunst und Bauleiter, Stufe 3 im passenden kleinen Knoten für Vorhut, Meisterkoch, Rudelführer, Schatzjäger und Champion), dann Material und Ruhm. Der Zweig Abenteuer verbessert Begleiter, Expeditionen und den Kartentisch. Umlernen gibt 80 % der Münzen und alles Material zurück – es gibt keine perfekte Verteilung." },
   i_boxes: { t: "Booster-Boxen", b: "Jede Themenbox kostet 1.500 Münzen und enthält zehn Standard-Packs. Eine Karte ist garantiert legendär aus den zwei genannten Einheiten; alle übrigen Karten werden normal gezogen." },
   i_sav: { t: "Spielstand", b: "Exportiere den Spielstand als Text und bewahre ihn auf. Importieren überschreibt den aktuellen Stand." }
 };
@@ -1535,7 +1547,7 @@ function sane(j) {
   o.deck = (Array.isArray(j.deck) ? j.deck : []).map(Number).filter((id, i, a) => cards[id] && a.indexOf(id) === i).slice(0, 5);
   o.album = {}; for (const k in (j.album || {})) if (FAMS[k] && j.album[k]) o.album[k] = 1;
   o.deal = j.deal && j.deal.d === today() ? { d: today() } : null;
-  o.exp = (Array.isArray(j.exp) ? j.exp : []).filter(x => x && cards[x.id] && EXP_TIMES.includes(+x.h)).slice(0, EXP_SLOTS).map(x => ({ id: +x.id, h: +x.h, until: num(x.until, 0, Date.now() + 9 * 36e5, Date.now()) }));
+  o.exp = (Array.isArray(j.exp) ? j.exp : []).filter(x => x && cards[x.id] && EXP_TIMES.includes(+x.h)).slice(0, 4).map(x => ({ id: +x.id, h: +x.h, until: num(x.until, 0, Date.now() + 9 * 36e5, Date.now()) }));
   o.ach = {}; for (const k in (j.ach || {})) if (ACH.some(a => a.id === k)) o.ach[k] = 1;
   o.stat = {}; for (const k in (j.stat || {})) o.stat[k] = Math.floor(num(j.stat[k], 0, 1e15, 0));
   const op = j.opt || {}; o.opt = { snd: op.snd ? 1 : 0, vib: op.vib === undefined ? 1 : op.vib ? 1 : 0, fold: {} }; for (const k in (op.fold || {})) o.opt.fold[k] = op.fold[k] ? 1 : 0;
@@ -1710,12 +1722,14 @@ const PETS={
 };
 const PET_MAX=10;
 function petUpCost(id){const l=(S.pets||{})[id]||1;return{c:Math.round(800*Math.pow(1.6,l)),kraut:2*l}}
-function petB(){const o={at:0,hp:0,gold:0,beute:0,heal:0,off:0};const id=S.pet,P=PETS[id],l=(S.pets||{})[id]||0;if(!P||!l)return o;o[P.k]=P.v*l;if(P.k==="heal")o.off=0.25*l;return o}
+function petB(){const o={at:0,hp:0,gold:0,beute:0,heal:0,off:0},m=1+0.1*skl("tier");
+ const add=(id,f)=>{const P=PETS[id],l=(S.pets||{})[id]||0;if(!P||!l)return;o[P.k]+=P.v*l*f;if(P.k==="heal")o.off+=0.25*l*f};
+ add(S.pet,m);if(S.big.rudel){const o2=Object.keys(S.pets||{}).filter(k=>k!==S.pet).sort((a,b)=>S.pets[b]-S.pets[a])[0];if(o2)add(o2,0.5*m)}return o}
 function buyPet(id){const P=PETS[id];if(!P||S.pets[id]||!canPay(P.cost))return false;pay(P.cost);S.pets[id]=1;if(!S.pet)S.pet=id;return true}
 function upPet(id){const l=S.pets[id]||0;if(!l||l>=PET_MAX)return false;const c=petUpCost(id);if(!canPay(c))return false;pay(c);S.pets[id]=l+1;return true}
 
 // Garten: produziert Kräuter, auch offline (bis zur Lagergrenze)
-function herbRate(){const l=S.dorf.garten||0;return l?2+2*l:0}
+function herbRate(){const l=S.dorf.garten||0;return l?2+2*l+skl("kraeuter"):0}
 function herbCap(){return 20+15*(S.dorf.garten||0)}
 function herbTick(){
  const n=Date.now();if(!S.ht){S.ht=n;return}
@@ -1732,8 +1746,9 @@ const MEALS={
  festmahl:{n:"Festmahl",d:"+8 % Angriff, +8 % Leben, +10 % Münzen",min:60,cost:{kraut:8,fluegel:2,kern:1},at:8,hp:8,gold:10}
 };
 function mealOn(){const m=S.meal;return m&&MEALS[m.id]&&m.until>Date.now()?MEALS[m.id]:null}
-function mealB(){const M=mealOn()||{};return{at:M.at||0,hp:M.hp||0,heal:M.heal||0,beute:M.beute||0,gold:M.gold||0}}
-function cook(id){const M=MEALS[id];if(!M||!canPay(M.cost))return false;pay(M.cost);S.meal={id,until:Date.now()+M.min*60000*(1+0.1*skl("store"))};qAdd("craft",1);return true}
+function mealDur(X){return Math.round(X.min*(1+0.1*skl("store")+0.08*skl("koch")))}
+function mealB(){const M=mealOn()||{},f=S.big.meisterkoch?1.5:1;return{at:(M.at||0)*f,hp:(M.hp||0)*f,heal:(M.heal||0)*f,beute:(M.beute||0)*f,gold:(M.gold||0)*f}}
+function cook(id){const M=MEALS[id];if(!M||!canPay(M.cost))return false;pay(M.cost);S.meal={id,until:Date.now()+mealDur(M)*60000};qAdd("craft",1);return true}
 
 // Zubehör: drei eigene Plätze, je ein Teil aktiv
 const ACC={
@@ -1759,7 +1774,7 @@ function renderKitchen(){
  const el=$("kitchen");if(!el)return;const M=mealOn(),left=M?Math.ceil((S.meal.until-Date.now())/60000):0,l=S.dorf.garten||0;
  let h='<div class="card"><b>Kräuter: '+(S.loot.kraut||0)+' / '+herbCap()+'</b><div class="mut">'+(l?'Der Garten (Stufe '+l+') wächst '+herbRate()+' Kräuter pro Stunde, auch wenn das Spiel zu ist. Ist das Lager voll, wächst nichts nach.':'Baue oben den <b>Garten</b>, damit Kräuter wachsen. Kräuter gibt es auch beim Händler.')+'</div>'+
   '<div class="mut">'+(M?'Aktive Mahlzeit: <b>'+M.n+'</b> ('+M.d+') · noch '+left+' Min.':'Keine Mahlzeit aktiv. Es wirkt immer nur eine – eine neue ersetzt die alte.')+'</div></div>';
- for(const id in MEALS){const X=MEALS[id];h+='<div class="row"><span class="ico" style="background:#6b4a2a;color:#fff">K</span><span><span class="t1">'+X.n+'</span><span class="t2">'+X.d+' für '+Math.round(X.min*(1+0.1*skl("store")))+' Min.</span><span class="t2">Kosten: '+matStr(X.cost)+'</span></span><button class="sm" data-cook="'+id+'" '+(canPay(X.cost)?'':'disabled')+'>Kochen</button></div>'}
+ for(const id in MEALS){const X=MEALS[id];h+='<div class="row"><span class="ico" style="background:#6b4a2a;color:#fff">K</span><span><span class="t1">'+X.n+'</span><span class="t2">'+X.d+' für '+mealDur(X)+' Min.</span><span class="t2">Kosten: '+matStr(X.cost)+'</span></span><button class="sm" data-cook="'+id+'" '+(canPay(X.cost)?'':'disabled')+'>Kochen</button></div>'}
  el.innerHTML=h;
 }
 function renderPets(){
@@ -1859,7 +1874,7 @@ function lootChance(){return Math.min(0.9,0.2+0.05*psl("loot")+0.04*skl("plunder
 function craftMult(){return Math.max(0.4,1-0.05*psl("craft")-0.05*skl("feinschmied"))}
 function buildMult(){return (S.big.bauleiter?0.8:1)*Math.max(0.5,1-0.06*psl("build"))}
 function startWave(){return 1+5*psl("jump")}
-function sellPrice(c){return Math.round(DP[c.r]*(1+0.1*psl("sell")))}
+function sellPrice(c){return Math.round(DP[c.r]*(1+0.1*psl("sell")+0.05*skl("verkauf")))}
 function lootSum(){let n=0;for(const k in LOOTN)n+=S.loot[k]||0;return n}
 
 // Beute: Chance pro gewonnener Welle, Bosse geben feste Extra-Teile; Golemkerne erst ab Welle 30 häufiger
@@ -1908,18 +1923,19 @@ function eqUp(k){if(!S.craft[k])return false;const lv=S.eqlv[k]||0;if(lv>=10)ret
 
 // Herausforderung
 // ===== Expeditionen, Erfolge, Statistik =====
-const EXP_SLOTS=3,EXP_TIMES=[1,4,8];
-function expReward(id,h){const c=POOL[id],p=cardPow(c,S.cards[id].lv);return{c:Math.round(p*h*25),loot:Math.max(1,Math.round(h*(0.6+RM[c.r]*0.3))),pack:h>=8?1:0}}
+const EXP_TIMES=[1,4,8];
+function expSlots(){return 3+(S.big&&S.big.schatzjaeger?1:0)}
+function expReward(id,h){const c=POOL[id],p=cardPow(c,S.cards[id].lv);const f=1+0.08*skl("reise");return{c:Math.round(p*h*25*f),loot:Math.max(1,Math.round(h*(0.6+RM[c.r]*0.3)*f)),pack:h>=8?1:0}}
 function expBusy(id){return (S.exp||[]).some(x=>x.id===id)}
-function sendExp(id,h){if(!S.cards[id]||expBusy(id)||S.exp.length>=EXP_SLOTS||!EXP_TIMES.includes(h))return false;S.exp.push({id,h,until:Date.now()+h*3600000});return true}
+function sendExp(id,h){if(!S.cards[id]||expBusy(id)||S.exp.length>=expSlots()||!EXP_TIMES.includes(h))return false;S.exp.push({id,h,until:Date.now()+h*3600000});return true}
 function claimExp(i){const x=S.exp[i];if(!x||x.until>Date.now())return null;const r=expReward(x.id,x.h);S.coins+=r.c;for(let k=0;k<r.loot;k++){const t=pickLoot(30);S.loot[t]=(S.loot[t]||0)+1}S.packs+=r.pack;S.exp.splice(i,1);qAdd("exp",1);return r}
 let expPick=null;
 function renderExp(){
  const el=$("expd");if(!el)return;const n=Date.now();
- let h='<div class="mut">Schicke Karten auf Beutesuche. Sie laufen auch, wenn das Spiel zu ist. Bis zu '+EXP_SLOTS+' Expeditionen gleichzeitig. Je stärker die Karte und je länger die Reise, desto mehr Münzen und Dungeon-Beute; nach 8 Stunden gibt es zusätzlich ein Standard-Pack. Karten im Team können auch mitgehen – sie kämpfen trotzdem weiter.</div>';
+ let h='<div class="mut">Schicke Karten auf Beutesuche. Sie laufen auch, wenn das Spiel zu ist. Bis zu '+expSlots()+' Expeditionen gleichzeitig. Je stärker die Karte und je länger die Reise, desto mehr Münzen und Dungeon-Beute; nach 8 Stunden gibt es zusätzlich ein Standard-Pack. Karten im Team können auch mitgehen – sie kämpfen trotzdem weiter.</div>';
  S.exp.forEach((x,i)=>{const c=POOL[x.id],left=Math.max(0,x.until-n),r=expReward(x.id,x.h);
   h+='<div class="row"><span class="ico" style="background:var(--card2);color:var(--acc)">E</span><span><span class="t1">'+c.n+' · '+x.h+' Std.</span><span class="t2">'+(left?'Zurück in '+fmtT(Math.ceil(left/1000)):'Zurück!')+' · bringt '+fmt(r.c)+' $, '+r.loot+' Beute'+(r.pack?', 1 Pack':'')+'</span></span><button class="sm" data-expc="'+i+'" '+(left?'disabled':'')+'>Abholen</button></div>'});
- if(S.exp.length<EXP_SLOTS){
+ if(S.exp.length<expSlots()){
   const ids=Object.keys(S.cards).map(Number).filter(id=>POOL[id]&&!expBusy(id)).sort((a,b)=>cardPow(POOL[b],S.cards[b].lv)-cardPow(POOL[a],S.cards[a].lv)).slice(0,12);
   if(expPick!==null&&!ids.includes(expPick))expPick=null;
   h+='<div class="mut">Freier Platz: Karte wählen, dann die Dauer.</div><div class="grid" id="exppick">'+ids.map(id=>tile(POOL[id],expPick===id?"gewählt":"Stärke "+cardPow(POOL[id],S.cards[id].lv))).join("")+'</div>';
@@ -2057,10 +2073,10 @@ function playDuel(id){
 }
 function finishDuel(){
  DUEL.done=1;const d=S.duel,win=DUEL.me>DUEL.ai,draw=DUEL.me===DUEL.ai;
- const coins=Math.round((win?300:draw?120:60)*(1+0.5*(d.rank-1)));
- S.coins+=coins;d.tok+=win?2:draw?1:0;
+ const coins=Math.round((win?300:draw?120:60)*(1+0.5*(d.rank-1))*(1+0.1*skl("duell"))),tok=win?2+(S.big.champion?1:0):draw?1:0;
+ S.coins+=coins;d.tok+=tok;
  if(win){d.w++;d.rank++}else if(!draw)d.l++;
- DUEL.result={win,draw,coins,tok:win?2:draw?1:0};qAdd("duel",win?1:0);
+ DUEL.result={win,draw,coins,tok};qAdd("duel",win?1:0);
 }
 function buyDuel(i){const X=DUEL_SHOP[i];if(!X||S.duel.tok<X.cost)return false;S.duel.tok-=X.cost;X.give();return true}
 function renderDuel(){
