@@ -257,6 +257,7 @@ button:disabled{opacity:.35}
   </div>
   <div id="btl"><div class="brow" id="benemy"></div><div id="bvs">Kein Kampf</div><div class="brow" id="bteam"></div></div>
   <button id="runstart">Run starten</button>
+  <button id="runquit" class="b3" style="display:none">Run aufgeben</button>
   <div id="runab"></div>
   <h2>Herausforderung<button class="ifo" data-i="i_chal">i</button></h2>
   <div id="chal"></div>
@@ -587,7 +588,7 @@ function colB(){
 const RUNB={
  heal:{n:"Heilen",cd:60,v:0.35,eff:"+35 % Leben"},
  atk:{n:"Verstärkung",cd:120,v:0.5,eff:"+50 % Angriff"},
- prot:{n:"Schutz",cd:90,v:30,eff:"+30 % Rüstung"}
+ prot:{n:"Schutz",cd:90,v:30,eff:"+30 Rüstung"}
 };
 function useRun(id){const B=RUNB[id];if(!B||!runActive())return false;const t=Date.now();if((S.cd[id]||0)>t)return false;S.cd[id]=t+B.cd*1000*Math.max(0.5,1-0.08*psl("cd"));S.boost[id]=B.v;return true}
 function eqB(){
@@ -988,11 +989,11 @@ function renderCol() {
 function renderRunab() {
   const el = $("runab"); if (!el) return;
   const t = Date.now(), on = runActive();
-  el.innerHTML = '<div class="card"><div class="ct">Eingreifen</div><div class="abrow">' +
+  el.innerHTML = '<div class="card"><div class="ct">Eingreifen <button class="ifo" data-i="i_runb">i</button></div><div class="abrow">' +
     Object.keys(RUNB).map(k => {
       const B = RUNB[k], left = Math.max(0, Math.ceil(((S.cd[k] || 0) - t) / 1000));
       return '<button data-rb="' + k + '" class="sm' + (left > 0 ? " b2" : "") + '" ' + (!on || left > 0 ? "disabled" : "") + ">" + B.n + (left > 0 ? '<br><span class="mut">' + left + " s</span>" : "") + "</button>";
-    }).join("") + '</div><div class="mut">Wirkt auf die nächste Welle.</div></div>';
+    }).join("") + '</div><div class="mut">Hilf deinem Team per Knopfdruck. Wirkt einmal auf die nächste Welle: ' + Object.keys(RUNB).map(k => RUNB[k].n + " " + RUNB[k].eff).join(" · ") + ". Danach lädt der Knopf wieder auf.</div></div>";
 }
 
 // ===== Team, Karten, Sammlung =====
@@ -1149,6 +1150,7 @@ function update() {
       .map(x => "<span>" + x[0] + " <b>" + fmt(x[1]) + "</b></span>").join("");
   }
 
+  const rq = $("runquit"); if (rq && !rq.dataset.armed) rq.style.display = runActive() ? "" : "none";
   const rb = $("runstart");
   if (rb) { rb.disabled = runActive() || !S.team.length; set(rb, runActive() ? "Run läuft · Welle " + S.wave : "Run starten") }
   if ($("qrun")) $("qrun").disabled = runActive() || !S.team.length;
@@ -1223,6 +1225,7 @@ function seg(k) {
 const INFO = {
   i_karten: { t: "Karten", b: "Bis Stufe 10 kostet eine Stufe nur Duplikate, danach ein Duplikat plus Münzen. Dungeon-Karten kosten Scherben. Höchststufe: 250 gewöhnlich und selten, 500 episch, 1000 legendär. Ab Stufe 25, 50 und 100 werden Fähigkeiten stärker, auf Höchststufe noch einmal. „Auf Maximum“ verbessert so oft, wie Duplikate und Münzen reichen – bei einer Karte, im Team oder in der ganzen Sammlung." },
   i_team: { t: "Team und Angriffsreihenfolge", b: "Vorne stehen bis zu 3 Karten, dahinter der Rest. Gegner greifen so an: 1. eine Karte mit Spott, 2. deine als Ziel markierte Karte, 3. die erste Karte der Vorderreihe. Die Hinterreihe wird erst getroffen, wenn vorne niemand mehr steht – außer du markierst dort eine Karte. Flächen- und Kettenangriffe treffen mehrere. Tippe auf ein freies + Feld, um eine Karte direkt zu wählen. Änderungen gelten ab der nächsten Welle." },
+  i_runb: { t: "Eingreifen", b: "Während ein Run läuft, kannst du deinem Team mit drei Knöpfen helfen. Jeder wirkt einmal auf die nächste Welle und lädt danach wieder auf. Heilen: Jede Karte bekommt 35 % ihres Lebens zurück (Aufladen 60 s). Verstärkung: +50 % Angriff (Aufladen 120 s). Schutz: +30 Rüstung, also weniger erlittener Schaden (Aufladen 90 s). Kriegstrommel im Prestige-Shop verkürzt das Aufladen. Ohne Eingreifen läuft alles automatisch weiter – es ist nur eine Hilfe für schwere Wellen." },
   i_chal: { t: "Herausforderungen", b: "Freiwillig: Eine Herausforderung macht jede Welle schwerer und erhöht dafür Münzen oder Dungeon-Beute. Wähle sie, bevor du einen Run startest – während eines Runs ist sie gesperrt. Es gibt keine beste Wahl: Ein Team mit viel Heilung kommt mit anderen Herausforderungen klar als eines mit viel Angriff." },
   i_trade: { t: "Händler und Dungeon-Beute", b: "Gewonnene Wellen können Spinnenaugen, Schleimklumpen, Knochensplitter, Fledermausflügel oder Golemkerne geben. Mini-Bosse geben immer 1 Teil, Großbosse 2. Golemkerne werden ab Welle 30 häufiger. Die Chance steigt mit Plünderer, Beutesinn, Kartografie und Spinnenjäger-Ausrüstung. Beim Händler tauschst du Beute gegen Münzen und Material oder kaufst fehlende Teile." },
   i_prestige: { t: "Prestige", b: "Prestige setzt Welle und Rekord zurück. Karten, Team, Dorf, Fertigkeiten, Ausrüstung und Vorräte bleiben. Dafür gibt es dauerhaft +5 % Münzen und Prestige-Punkte für den Shop. Das Ziel steigt mit jedem Prestige um 50 Wellen. Ein laufender Run muss vorher aufgegeben werden (Team-Tab)." },
@@ -1677,7 +1680,7 @@ function eqUp(k){if(!S.craft[k])return false;const lv=S.eqlv[k]||0;if(lv>=10)ret
 function renderChal(){
  const el=$("chal");if(!el)return;const rl=runActive(),cur=chalOf();
  const sig=(S.chal||"")+"|"+(rl?1:0);if(el.dataset.sig===sig)return;el.dataset.sig=sig;
- el.innerHTML='<div class="card"><b>Aktiv: '+(cur?cur.n:"keine")+'</b><div class="mut">'+(cur?cur.d+' Belohnung: '+cur.r+'.':'Freiwillig: mach jede Welle schwerer und bekomm dafür mehr Belohnung.')+'</div><div class="mut">'+(rl?'Wechsel nur ohne laufenden Run (Team-Tab: Run aufgeben).':'Gilt ab dem nächsten Run.')+'</div><div class="chips">'+
+ el.innerHTML='<div class="card"><b>Aktiv: '+(cur?cur.n:"keine")+'</b><div class="mut">'+(cur?cur.d+' Belohnung: '+cur.r+'.':'Freiwillig: mach jede Welle schwerer und bekomm dafür mehr Belohnung.')+'</div><div class="mut">'+(rl?'Wechsel nur ohne laufenden Run (oben „Run aufgeben“).':'Gilt ab dem nächsten Run.')+'</div><div class="chips">'+
   [["","Keine"]].concat(Object.keys(CHAL).map(k=>[k,CHAL[k].n])).map(x=>'<button class="chip'+((S.chal||"")===x[0]?' on':'')+'" data-ch="'+x[0]+'" '+(rl?'disabled':'')+'>'+x[1]+'</button>').join("")+'</div>'+
   (rl?'':'<div class="mut">'+Object.keys(CHAL).map(k=>'<b>'+CHAL[k].n+'</b>: '+CHAL[k].d+' → '+CHAL[k].r).join('<br>')+'</div>')+'</div>';
 }
@@ -1745,11 +1748,17 @@ $("qopen").onclick = () => {
 };
 $("runstart").onclick = goRun;
 $("runab").onclick = e => { const b = e.target.closest("button"); if (b && b.dataset.rb && useRun(b.dataset.rb)) { renderRunab(); update(); save() } };
+function quitRun() { endRun(); toast("Run verlassen · Welle " + S.runEnd.wave + " erreicht. Rekord: Welle " + S.best + "."); renderTeam(); update(); save() }
+$("runquit").onclick = function () {
+  if (!runActive()) return;
+  if (!this.dataset.armed) { this.dataset.armed = 1; this.textContent = "Wirklich aufgeben? Nochmal tippen"; setTimeout(() => { delete this.dataset.armed; this.textContent = "Run aufgeben" }, 3000); return }
+  delete this.dataset.armed; this.textContent = "Run aufgeben"; quitRun();
+};
 $("rlock").onclick = e => {
   if (e.target.closest(".gostart")) { goRun(); return }
   const b = e.target.closest("#quitrun"); if (!b) return;
   if (!qc) { qc = 1; b.textContent = "Wirklich aufgeben? Nochmal tippen"; setTimeout(() => { qc = 0; renderTeam() }, 3000); return }
-  qc = 0; endRun(); toast("Run verlassen · Welle " + S.runEnd.wave + " erreicht. Rekord: Welle " + S.best + "."); renderTeam(); update(); save();
+  qc = 0; quitRun();
 };
 let qc = 0;
 $("col").onclick = e => { const r = e.target.closest(".karte"); if (!r || !r.dataset.id) return; sel = +r.dataset.id; seg("t"); renderTeam(); scrollTo(0, Math.max(0, $("det").offsetTop - 70)) };
