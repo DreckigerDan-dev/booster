@@ -74,6 +74,8 @@ button:disabled{opacity:.35}
 .karte.on{border-color:var(--acc)}
 .karte.sel{outline:3px solid #fff;outline-offset:-3px}
 .karte.lock{opacity:.5}
+.karte.aw{border-color:#ffd447!important;box-shadow:0 0 0 2px #ffd44766,3px 3px 0 #000}
+.warn{color:var(--warn)}
 .karte.free{opacity:.85;cursor:pointer;border-style:dashed}
 .karte[data-r="l"]{border-color:#a9772a}
 .karte[data-r="e"]{border-color:#5d3a8a}
@@ -218,6 +220,10 @@ h2.fh.closed{opacity:.8}
     <button id="qrun">Run starten</button>
     <button id="qopen" class="b2">Packs öffnen</button>
   </div>
+  <h2>Tagesbonus &amp; Saison<button class="ifo" data-i="i_season">i</button></h2>
+  <div id="season"></div>
+  <h2>Tägliches Glück<button class="ifo" data-i="i_luck">i</button></h2>
+  <div id="luck"></div>
 </section>
 
 <section class="scr" id="s2">
@@ -279,12 +285,18 @@ h2.fh.closed{opacity:.8}
   <button id="runstart">Run starten</button>
   <button id="runquit" class="b3" style="display:none">Run aufgeben</button>
   <div id="runab"></div>
+  <h2>Kampfbericht<button class="ifo" data-i="i_report">i</button></h2>
+  <div id="report"></div>
   <h2>Dungeon<button class="ifo" data-i="i_dun">i</button></h2>
   <div id="dun"></div>
   <h2>Herausforderung<button class="ifo" data-i="i_chal">i</button></h2>
   <div id="chal"></div>
   <h2>Dungeon-Karten<button class="ifo" data-i="i_dc">i</button></h2>
   <div id="dcards"></div>
+  <h2>Kampagne<button class="ifo" data-i="i_camp">i</button></h2>
+  <div id="camp"></div>
+  <h2>Turm der Prüfungen<button class="ifo" data-i="i_tower">i</button></h2>
+  <div id="tower"></div>
 </section>
 
 <section class="scr" id="s4">
@@ -306,6 +318,10 @@ h2.fh.closed{opacity:.8}
   <div id="pets"></div>
   <h2>Expeditionen<button class="ifo" data-i="i_exp">i</button></h2>
   <div id="expd"></div>
+  <h2>Bewohner<button class="ifo" data-i="i_work">i</button></h2>
+  <div id="work"></div>
+  <h2>Runen<button class="ifo" data-i="i_runes">i</button></h2>
+  <div id="runes"></div>
 </section>
 
 <section class="scr" id="s5">
@@ -315,6 +331,10 @@ h2.fh.closed{opacity:.8}
   <div id="pshop"></div>
   <h2>Fertigkeiten<button class="ifo" data-i="i_skill">i</button></h2>
   <div id="skl"></div>
+  <h2>Profil &amp; Aussehen<button class="ifo" data-i="i_cos">i</button></h2>
+  <div id="cos"></div>
+  <h2>Bestiarium<button class="ifo" data-i="i_best">i</button></h2>
+  <div id="best"></div>
   <h2>Erfolge<button class="ifo" data-i="i_ach">i</button></h2>
   <div id="ach"></div>
   <h2>Statistik</h2>
@@ -372,7 +392,7 @@ const SP=[
 ["u","gift","",["Netzweberin:r"]],["k","bers","",["Golembrecher:l"]]];
 const POOL=[];SP.forEach(s=>s[3].forEach(x=>{const p=x.split(":");POOL.push({id:POOL.length,n:p[0],e:s[2],cl:s[0],ab:s[1],r:p[1]})}));
 const maxT=()=>5+(S.slots||0);
-const def=()=>({coins:100,packs:3,mini:0,cards:{},team:[],wave:1,best:0,prestige:0,th:null,pend:null,used:{},back:{},teams:[{team:[],back:{}},{team:[],back:{}},{team:[],back:{}}],ti:0,sk:{},prem:0,slots:0,prog:0,hold:0,run:null,runEnd:null,mat:{erz:0,stoff:0,kristall:0},dorf:{schmiede:0,mauer:0,gasthaus:0,markt:0,archiv:0,garten:0},bt:{},craft:{},eq:[null,null,null],ruhm:0,rbest:0,sherb:0,big:{},cd:{},boost:{heal:0,atk:0,prot:0},q:null,t:Date.now(),last:null,pp:0,pshop:{},loot:{auge:0,schleim:0,knochen:0,fluegel:0,kern:0,kraut:0},eqlv:{},spec:{},auto:{open:0,up:0,sell:0,keep:20},chal:null,focus:null,pets:{},pet:null,meal:null,ht:0,acc:{amulett:null,siegel:null,ring:null},accOwn:{},dun:"krypta",maxBest:0,duel:{rank:1,tok:0,w:0,l:0},deck:[],album:{},deal:null,exp:[],ach:{},stat:{},opt:{snd:0,vib:1}});
+const def=()=>({coins:100,packs:3,mini:0,cards:{},team:[],wave:1,best:0,prestige:0,th:null,pend:null,used:{},back:{},teams:[{team:[],back:{}},{team:[],back:{}},{team:[],back:{}}],ti:0,sk:{},prem:0,slots:0,prog:0,hold:0,run:null,runEnd:null,mat:{erz:0,stoff:0,kristall:0},dorf:{schmiede:0,mauer:0,gasthaus:0,markt:0,archiv:0,garten:0},bt:{},craft:{},eq:[null,null,null],ruhm:0,rbest:0,sherb:0,big:{},cd:{},boost:{heal:0,atk:0,prot:0},q:null,t:Date.now(),last:null,pp:0,pshop:{},loot:{auge:0,schleim:0,knochen:0,fluegel:0,kern:0,kraut:0},eqlv:{},spec:{},auto:{open:0,up:0,sell:0,keep:20},chal:null,focus:null,pets:{},pet:null,meal:null,ht:0,acc:{amulett:null,siegel:null,ring:null},accOwn:{},dun:"krypta",maxBest:0,duel:{rank:1,tok:0,w:0,l:0},deck:[],album:{},deal:null,exp:[],ach:{},stat:{},opt:{snd:0,vib:1},runes:{},camp:0,tower:{f:1,best:0},kills:{},workers:{n:2,mine:0,web:0,kraut:0,such:0},wt:0,wacc:{},login:{d:"",streak:0},season:{id:"",xp:0,got:{}},daily:{wheel:"",chest:"",wres:"",cres:null},cos:{name:"",title:"",frame:"",ava:null},tut:{done:{},hide:0}});
 function load(){try{const j=JSON.parse(localStorage.getItem("boosterdungeon1"));
  if(j&&(j.cards||j.owned)){
   if(!j.cards){j.cards={};for(const id in j.owned)j.cards[id]={lv:Math.min(10,j.owned[id]),dup:0};delete j.owned}
@@ -391,6 +411,10 @@ function norm(s){
  s.prestige=Math.max(0,Math.floor(+s.prestige||0));
  s.maxBest=Math.max(Math.floor(+s.maxBest||0),s.best||0);if(!s.dun)s.dun="krypta";
  s.duel=Object.assign({rank:1,tok:0,w:0,l:0},s.duel||{});if(!Array.isArray(s.deck))s.deck=[];s.album=s.album||{};if(!Array.isArray(s.exp))s.exp=[];s.ach=s.ach||{};s.stat=s.stat||{};s.opt=Object.assign({snd:0,vib:1},s.opt||{});
+ s.runes=s.runes||{};s.camp=s.camp||0;s.tower=Object.assign({f:1,best:0},s.tower||{});s.kills=s.kills||{};
+ s.workers=Object.assign({n:2,mine:0,web:0,kraut:0,such:0},s.workers||{});s.wacc=s.wacc||{};
+ s.login=Object.assign({d:"",streak:0},s.login||{});s.season=Object.assign({id:"",xp:0,got:{}},s.season||{});
+ s.daily=Object.assign({wheel:"",chest:"",wres:"",cres:null},s.daily||{});s.cos=Object.assign({name:"",title:"",frame:"",ava:null},s.cos||{});s.tut=Object.assign({done:{},hide:0},s.tut||{});
  s.dorf=Object.assign({schmiede:0,mauer:0,gasthaus:0,markt:0,archiv:0,garten:0},s.dorf||{});
  s.pp=Math.max(0,Math.floor(+s.pp||0));s.pshop=s.pshop||{};s.eqlv=s.eqlv||{};s.spec=s.spec||{};
  s.loot=Object.assign({auge:0,schleim:0,knochen:0,fluegel:0,kern:0,kraut:0},s.loot||{});
@@ -408,7 +432,7 @@ let S=load()||def();
 const lvOf=id=>S.cards[id]?S.cards[id].lv:0;
 const isBack=id=>{const v=S.back[id];return v===undefined?S.team.indexOf(id)>=3:v};
 function addT(id){const fr=S.team.filter(x=>!isBack(x)).length;S.team.push(id);S.back[id]=fr>=3}
-const base=(c,lv)=>{const m=RM[c.r]*lvf(lv)*(lv>=100?1.1:1),e=eqB(),cb=colB(),d=S.dorf;return{hp:CL[c.cl][2]*m*(1+0.03*skl("tough")+0.02*skl("vital")+e.hp/100+cb.hp/100+0.02*d.mauer+hpBonus()),at:CL[c.cl][3]*m*(1+0.03*skl("war")+0.02*skl("weapon")+e.at/100+cb.at/100+0.02*d.schmiede+atkBonus())}};
+const base=(c,lv)=>{const m=RM[c.r]*lvf(lv)*(lv>=100?1.1:1)*(S.cards[c.id]&&S.cards[c.id].aw?1.15:1),e=eqB(),cb=colB(),d=S.dorf;return{hp:CL[c.cl][2]*m*(1+0.03*skl("tough")+0.02*skl("vital")+e.hp/100+cb.hp/100+0.02*d.mauer+hpBonus()),at:CL[c.cl][3]*m*(1+0.03*skl("war")+0.02*skl("weapon")+e.at/100+cb.at/100+0.02*d.schmiede+atkBonus())}};
 function buffs(ids){
  const n={k:0,m:0,w:0,u:0},raw={};(ids||S.team).forEach(id=>n[POOL[id].cl]++);
  const all=Object.values(n).every(x=>x>0)?10:0,cm={};
@@ -418,7 +442,7 @@ function buffs(ids){
 const lvRun=id=>(S.run&&S.run.lv&&S.run.lv[id]!=null)?S.run.lv[id]:lvOf(id);
 const mkU0=(c,bm,i,bk)=>{const lv=lvRun(c.id),b=base(c,lv),ab=abl(c,lv),m=bm.cm[c.cl]*famMult(bm.fam?bm.fam[c.ab]:1)*(1+(ab.selfhp||0)/100);return{n:c.n,ab,hp:b.hp*m,mh:b.hp*m,sh:b.hp*m*(ab.schild||0)/100,at:b.at*m*(1+(ab.ba||0)),i,pl:1,fz:c.id===S.focus,bk:bk!==undefined?bk:(i!==undefined&&isBack(c.id))}};
 // Reihen- und Ziel-Boni aus dem Fertigkeitenbaum
-const mkU=(c,bm,i,bk)=>{const u=mkU0(c,bm,i,bk);if(u.fz&&skl("fokus")){const f=1+0.05*skl("fokus");u.hp*=f;u.mh*=f;u.sh*=f}if(u.bk&&skl("rueck"))u.at*=1+0.04*skl("rueck");if(!u.bk&&S.big.vorhut){u.hp*=1.1;u.mh*=1.1}return u};
+const mkU=(c,bm,i,bk)=>{const u=mkU0(c,bm,i,bk);if(u.fz&&skl("fokus")){const f=1+0.05*skl("fokus");u.hp*=f;u.mh*=f;u.sh*=f}if(u.bk&&skl("rueck"))u.at*=1+0.04*skl("rueck");if(!u.bk&&S.big.vorhut){u.hp*=1.1;u.mh*=1.1}if(c.ab===seasonFam()){u.at*=1.15;u.hp*=1.15;u.mh*=1.15;u.sh*=1.15}return u};
 const alive=T=>T.filter(x=>x.hp>0);
 
 const ENE=["Ratte","Schleim","Fledermaus","Skelett","Spinne","Goblin","Wölfin","Golem","Geist","Oger","Wyvern","Dämon","Vampir","Titan"];
@@ -456,11 +480,12 @@ const sumA=(T,k)=>alive(T).reduce((a,x)=>a+(x.ab[k]||0),0);
 const red=(T,u,att)=>{const r=Math.min(60,(u.ab.ruest||0)+(u.ab.spott||0)+sumA(T,"auras")+(u.pl?eqB().ruest+armorBonus():0))/100;return att&&att.ab.durch?r*0.5:r};
 function dmgTo(x,h,D,att){
  if(x.ab.ausweich&&Math.random()*100<x.ab.ausweich)return 0;
+ if(att&&att.pl&&!x.pl){const bt=bestTier(x.n);if(bt)h*=1+0.03*bt}
  let h2=h*(1-red(D,x,att));
  const pr=alive(D).find(y=>y!==x&&y.ab.opfer);
  if(pr){const sh=h2*0.3;h2-=sh;pr.hp-=sh*(1-red(D,pr,att))}
    if(x.sh>0){const s=Math.min(x.sh,h2);x.sh-=s;h2-=s}
-  x.hp-=h2;return h2;
+  x.hp-=h2;if(att)att.dealt=(att.dealt||0)+h2;return h2;
 }
 function act(u,A,D){
  if(u.po>0){u.hp-=(u.pd||0)+(u.bd||0);u.po--;if(u.hp<=0)return}
@@ -608,7 +633,7 @@ function qAdd(k,n){
   x.p=Math.min(x.g,x.p+n);
   if(x.p>=x.g){x.done=1;const r=x.rew;S.ruhm+=(r.ruhm||0)+psl("quest");if(r.erz)S.mat.erz+=r.erz;if(r.stoff)S.mat.stoff+=r.stoff;if(r.kristall)S.mat.kristall+=r.kristall;got.push(x.n)}
  });
- if(got.length)toast("Auftrag fertig: "+got.join(" · "));
+ if(got.length){toast("Auftrag fertig: "+got.join(" · "));sXP(30*got.length)}
 }
 const qsig=()=>{const q=qsync();return q.d+"|"+q.t.map(x=>x.p+(x.done?"d":"")).join(",")};
 const DUNGEON_CARD_COST = 5;
@@ -687,7 +712,8 @@ function fight(quiet){
  S.boost={heal:0,atk:0,prot:0};
  const md=modOf(w);if(md&&md.k==="sturm")P.forEach(u=>u.at*=1.2);
  const r=sim(P,E,log);
-   S.pend={w,win:r.win,dur:Math.max(1,r.turns*AT*(1-0.08*skl("fast"))*speedMult()+0.5),th:P.map(u=>u.hp>0?Math.min(1,u.hp/u.mh+(0.25+0.04*skl("heal")+0.02*skl("herb")+0.02*skl("medic")+0.02*S.dorf.gasthaus+(S.big.wiedergeburt?0.2:0)+(colB().heal+eqB().heal)/100+healBonus())*(ch&&ch.heal?ch.heal:1)):0)};
+   S.pend={w,en:r.win?E.map(u=>u.n):null,win:r.win,dur:Math.max(1,r.turns*AT*(1-0.08*skl("fast"))*speedMult()+0.5),th:P.map(u=>u.hp>0?Math.min(1,u.hp/u.mh+(0.25+0.04*skl("heal")+0.02*skl("herb")+0.02*skl("medic")+0.02*S.dorf.gasthaus+(S.big.wiedergeburt?0.2:0)+(colB().heal+eqB().heal)/100+healBonus())*(ch&&ch.heal?ch.heal:1)):0)};
+ if(!quiet)noteBattle(w,r.win,r.turns,P,E);
  if(!quiet)BATTLE={key:(BATTLE?BATTLE.key+1:1),w,win:r.win,log,E:E.map(u=>({n:u.n,mh:u.mh,boss:!!u.boss})),P:P.map((u,i)=>({n:u.n,mh:u.mh,r:POOL[R.team[i]].r}))};
 }
 function resolve(){
@@ -703,6 +729,7 @@ function resolve(){
   dropLoot(w,w%50===0?4:gb?2:mb?1:0);if(w%50===0){S.prem++;toast(dunOf().boss+" besiegt · +1 Premium-Pack")}
   S.best=Math.max(S.best,w);S.maxBest=Math.max(S.maxBest||0,S.best);S.wave++;S.th=p.th;
   S.last={w:1,f:w,c,p:gb,m:mb};
+  (p.en||[]).forEach(n=>{S.kills[n]=(S.kills[n]||0)+1});if(gb)sXP(5);
  }else{
   // Niederlage zahlt anteilig und startet automatisch einen neuen Run ab Welle 1
   const c=Math.round((3+w*2)*IDLE.lossShare*(1+0.05*skl("loot")+0.03*skl("fortune"))*(1+0.05*(S.prestige||0))*dex*(1+e.gold/100+bt/100)*goldMult()*(1+0.1*psl("loss")+0.05*skl("trost")));
@@ -809,10 +836,12 @@ const ROLE={"Dieb":"Krit-Chance","Schattenklinge":"Krit-Schaden","Gauner":"Proze
 const CD={};for(const n in RAW){const q=RAW[n].split("/"),pr=t=>{const x=t.split(":");return[x[0],x[1]?+x[1]:1]};CD[n]={b:q[0].split(",").map(pr),s:q[1]?pr(q[1]):null}}
 function abl(c,lv){
  lv=lv||Math.max(1,lvOf(c.id));const D=CD[c.n],o={};
- const mm=lv>=100?2:lv>=25?1.5:1,mx=lv>=CAPS[c.r]?1.25:1,main=D.b[0][0];
+ const cd0=S.cards[c.id],aw=!!(cd0&&cd0.aw),mm=lv>=100?2:lv>=25?1.5:1,mx=lv>=CAPS[c.r]?(aw?1.5:1.25):1,main=D.b[0][0];
  const add=(k,v,im)=>{if(BOOL.has(k))o[k]=1;else o[k]=(o[k]||0)+v*(im?mm:1)*mx};
  D.b.forEach((x,i)=>add(x[0],x[1],i===0));
  if(lv>=50&&D.s)add(D.s[0],D.s[1],false);
+ if(aw)add(AWB[c.cl][0],AWB[c.cl][1],false);
+ if(cd0&&cd0.ru)cd0.ru.forEach(r=>{const R=RUNES[r];if(R)add(R.ab,R.v,false)});
  if(BOOL.has(main)&&lv>=25)o.ba=lv>=100?0.3:0.15;
  if(o.krit)o.krit=Math.min(75,o.krit);
  return o;
@@ -1007,8 +1036,8 @@ function tile(c, tag) {
   const cd = S.cards[c.id];
   const rt = 'data-r="' + c.r + '"';
   if (!cd) return '<div class="karte lock" ' + rt + '><span class="pic"><span class="stripe" style="background:' + RC[c.r] + '"></span><span class="ltr" style="background:#26304f">?</span></span><span class="nm">???</span><span class="rl">' + RN[c.r] + "</span></div>";
-  return '<button class="karte' + (sel === c.id ? " sel" : "") + (S.team.includes(c.id) ? " on" : "") + '" data-id="' + c.id + '" ' + rt +
-    '><span class="pic"><span class="stripe" style="background:' + RC[c.r] + '"></span>' + pic(c) + '<span class="lv">' + cd.lv + "</span></span>" +
+  return '<button class="karte' + (cd.aw ? " aw" : "") + (sel === c.id ? " sel" : "") + (S.team.includes(c.id) ? " on" : "") + '" data-id="' + c.id + '" ' + rt +
+    '><span class="pic"><span class="stripe" style="background:' + RC[c.r] + '"></span>' + pic(c) + '<span class="lv">' + cd.lv + (cd.aw ? "★" : "") + "</span></span>" +
     '<span class="nm">' + c.n + '</span><span class="rl">' + (tag || ROLE[c.n] || CL[c.cl][0]) + "</span></button>";
 }
 
@@ -1037,6 +1066,9 @@ function homeTodo() {
   if (!mealOn() && (S.loot.kraut || 0) >= 3) t.push([4, "Kräuter da – etwas kochen"]);
   if (S.best >= prestigeGoal() && !runActive()) t.push([5, "Prestige bereit"]);
   if ((S.pp || 0) > 0 && Object.keys(PSHOP).some(k => psl(k) < PSHOP[k].max && pCost(k) <= S.pp)) t.push([5, "Prestige-Punkte ausgeben"]);
+  if (loginReady()) t.push([1, "Tagesbonus abholen"]);
+  if (S.daily.wheel !== today() || S.daily.chest !== today()) t.push([1, "Glücksrad & Truhe"]);
+  seasonSync(); if (SREW.some((g, i) => i < sTier() && !S.season.got[i])) t.push([1, "Saison-Belohnung"]);
   if (!S.team.length) t.push([2, "Team aufstellen"]); else if (!runActive()) t.push([3, "Run starten"]);
   return t;
 }
@@ -1053,7 +1085,7 @@ function renderHome() {
   const row = (a, b) => '<div class="qrow"><span>' + a + "</span><span>" + b + "</span></div>";
   const todo = homeTodo();
   el.innerHTML =
-    '<div class="card"><div class="ct">Spielerprofil</div>' +
+    tutHtml() + '<div class="card" style="border-color:' + cosFrame() + '"><div class="dh">' + (S.cos.ava != null && S.cards[S.cos.ava] ? '<span class="pic big">' + pic(POOL[S.cos.ava]) + '</span>' : '') + '<div><div class="ct">' + (S.cos.name ? esc(S.cos.name) : 'Spielerprofil') + '</div><div class="mut">' + cosTitle() + '</div></div></div>' +
     row("Prestige", (S.prestige || 0) + (S.pp ? " · " + S.pp + " Punkte frei" : "")) +
     row("Rekord / bester aller Zeiten", "Welle " + S.best + " / " + (S.maxBest || 0)) +
     row("Karten gesammelt", own + " / " + POOL.length) +
@@ -1165,6 +1197,8 @@ function renderDet() {
     (inT ? '<button class="b2" data-act="focus">' + (S.focus === sel ? "Ziel-Markierung entfernen" : "Als erstes Ziel markieren") + "</button>" : "") +
     '<button data-act="up" ' + (canUp(c) ? "" : "disabled") + ">" + (cd.lv >= CAPS[c.r] ? "Max. Stufe" : c.r === "d" ? "Stufe · " + k.s + " Scherben" : "Stufe · " + k.d + " Dupl." + (k.g ? " + " + fmt(k.g) + " $" : "")) + "</button>" +
     (cd.lv < CAPS[c.r] ? '<button class="b2" data-act="upmax" ' + (canUp(c) ? "" : "disabled") + ">Auf Maximum verbessern</button>" : "") +
+    (cd.lv >= CAPS[c.r] ? (cd.aw ? '<div class="mut">★ Erweckt: Werte +15 %, Fähigkeiten stärker, dazu ' + abName(AWB[c.cl][0], AWB[c.cl][1]) + ".</div>" : '<button data-act="awaken" ' + (canAwaken(c) ? "" : "disabled") + ">Erwecken · " + awStr(c) + "</button>") : '<div class="mut">Auf Höchststufe kann die Karte erwachen.</div>') +
+    runeDetHtml(sel) +
     (cd.dup > 0 ? '<div class="two"><button class="b2 sm" data-act="s1">1 verkaufen (+' + sellPrice(c) + ' $)</button><button class="b2 sm" data-act="sall">Alle (+' + fmt(cd.dup * sellPrice(c)) + " $)</button></div>" : "") +
     "</div>";
 }
@@ -1300,17 +1334,20 @@ function update() {
   if (update.rs !== rs) { update.rs = rs; renderRunab() }
   const dsg = S.sherb + ":" + POOL.filter(c => c.r === "d").map(c => S.cards[c.id] ? S.cards[c.id].lv : 0).join(",");
   if (update.dsg !== dsg) { update.dsg = dsg; renderDcards() }
-  const hsg = [S.team.join("-"), S.wave, S.best, S.coins, S.mat.erz, S.mat.stoff, S.mat.kristall, S.sherb, S.ruhm, S.pp, runActive() ? 1 : 0, nextGoal(), S.pet, S.meal && S.meal.id, Math.floor(Date.now() / 60000), JSON.stringify(S.acc), S.eq.join(), S.focus, S.chal, S.dun, S.mini + S.packs + S.prem, (S.exp || []).length].join(",");
+  const hsg = [S.team.join("-"), S.wave, S.best, S.coins, S.mat.erz, S.mat.stoff, S.mat.kristall, S.sherb, S.ruhm, S.pp, runActive() ? 1 : 0, nextGoal(), S.pet, S.meal && S.meal.id, Math.floor(Date.now() / 60000), JSON.stringify(S.acc), S.eq.join(), S.focus, S.chal, S.dun, S.mini + S.packs + S.prem, (S.exp || []).length, JSON.stringify(S.cos), Object.keys(S.tut.done).length, S.tut.hide, S.login.d, S.daily.wheel + S.daily.chest, S.season.xp].join(",");
   if (update.hsg !== hsg) { update.hsg = hsg; renderHome() }
   renderPrestige();
   renderChal();
   renderDun();
+  renderReport();
+  const s1v = $("s1"); if (s1v && s1v.classList && s1v.classList.contains("on")) { renderSeason(); renderLuck() }
   const s5 = $("s5"); if (s5 && s5.classList && s5.classList.contains("on") && Date.now() - (update.st || 0) > 2000) { update.st = Date.now(); renderAch(); renderStats() }
   const ssg = [S.mat.erz, S.mat.stoff, S.mat.kristall, S.ruhm, S.pp].join(",");
   if (update.ssg !== ssg) { update.ssg = ssg; renderSk() }
 }
 
 function tab(n) {
+  if (n === 1) { renderSeason(); renderLuck() } else if (n === 3) { renderCamp(); renderTower(); renderReport() } else if (n === 5) { renderCos(); renderBest() }
   for (let i = 1; i <= 5; i++) { const s = $("s" + i); if (s) s.classList.toggle("on", i === n) }
   const nav = $("nav");
   if (nav && nav.querySelectorAll) nav.querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.tab === n));
@@ -1356,7 +1393,7 @@ function seg(k) {
   scrollTo(0, 0);
 }
 const INFO = {
-  i_karten: { t: "Karten", b: "Bis Stufe 10 kostet eine Stufe nur Duplikate, danach ein Duplikat plus Münzen. Dungeon-Karten kosten Scherben. Höchststufe: 250 gewöhnlich und selten, 500 episch, 1000 legendär. Ab Stufe 25, 50 und 100 werden Fähigkeiten stärker, auf Höchststufe noch einmal. „Auf Maximum“ verbessert so oft, wie Duplikate und Münzen reichen – bei einer Karte, im Team oder in der ganzen Sammlung." },
+  i_karten: { t: "Karten", b: "Bis Stufe 10 kostet eine Stufe nur Duplikate, danach ein Duplikat plus Münzen. Dungeon-Karten kosten Scherben. Höchststufe: 250 gewöhnlich und selten, 500 episch, 1000 legendär. Ab Stufe 25, 50 und 100 werden Fähigkeiten stärker, auf Höchststufe noch einmal. Auf Höchststufe kann eine Karte einmal erwachen (Münzen, Kristall und Duplikate): +15 % Werte, stärkere Fähigkeiten, eine zusätzliche Klassen-Fähigkeit und ein zweiter Runen-Sockel. „Auf Maximum“ verbessert so oft, wie Duplikate und Münzen reichen – bei einer Karte, im Team oder in der ganzen Sammlung." },
   i_team: { t: "Team und Angriffsreihenfolge", b: "Vorne stehen bis zu 3 Karten, dahinter der Rest. Gegner greifen so an: 1. eine Karte mit Spott, 2. deine als Ziel markierte Karte, 3. die erste Karte der Vorderreihe. Die Hinterreihe wird erst getroffen, wenn vorne niemand mehr steht – außer du markierst dort eine Karte. Flächen- und Kettenangriffe treffen mehrere. Tippe auf ein freies + Feld, um eine Karte direkt zu wählen. Änderungen gelten ab der nächsten Welle." },
   i_runb: { t: "Eingreifen", b: "Während ein Run läuft, kannst du deinem Team mit drei Knöpfen helfen. Jeder wirkt einmal auf die nächste Welle und lädt danach wieder auf. Heilen: Jede Karte bekommt 35 % ihres Lebens zurück (Aufladen 60 s). Verstärkung: +50 % Angriff (Aufladen 120 s). Schutz: +30 Rüstung, also weniger erlittener Schaden (Aufladen 90 s). Kriegstrommel im Prestige-Shop verkürzt das Aufladen. Ohne Eingreifen läuft alles automatisch weiter – es ist nur eine Hilfe für schwere Wellen." },
   i_acc: { t: "Zubehör", b: "Amulett, Siegel und Ring haben eigene Plätze und zählen zusätzlich zu den drei Ausrüstungsplätzen. In jedem Platz trägt das Team ein Teil; wechseln ist jederzeit kostenlos. Zubehör wird aus Dungeon-Beute gebaut. Werkmeister und Feinschmied machen es günstiger." },
@@ -1364,9 +1401,18 @@ const INFO = {
   i_pets: { t: "Begleiter", b: "Begleiter zähmst du mit Münzen und Dungeon-Beute. Jeder gibt dem ganzen Team einen eigenen Dauerbonus. Nur einer ist aktiv, wechseln ist kostenlos. Mit Münzen und Kräutern verbesserst du einen Begleiter bis Stufe 10. Kein Begleiter ist der beste – nimm den, der zu deinem Team passt." },
   i_exp: { t: "Expeditionen", b: "Schicke eine Karte für 1, 4 oder 8 Stunden auf Beutesuche – bis zu 3 gleichzeitig, auch offline. Die Belohnung hängt von der Stärke der Karte (Seltenheit × Stufe) und der Dauer ab: Münzen und Dungeon-Beute, nach 8 Stunden zusätzlich ein Standard-Pack. Die Karte bleibt dabei in deinem Team und kämpft weiter. Nach der Rückkehr musst du die Belohnung abholen." },
   i_ach: { t: "Erfolge", b: "Erfolge schalten sich von selbst frei, wenn du ein Ziel erreichst – zum Beispiel Welle 100, 500 Packs oder 10 gewonnene Duelle. Jeder Erfolg gibt dauerhaft +1 % Münzen, auch nach Prestige. Die Statistik darunter zeigt, was du bisher geschafft hast." },
+  i_season: { t: "Tagesbonus und Saison", b: "Hol dir jeden Tag den Tagesbonus ab. Sieben Tage am Stück ergeben eine Kette mit immer besseren Belohnungen; an Tag 7 gibt es ein Premium-Pack. Verpasst du einen Tag, fängt die Kette neu an. Jeder Kalendermonat ist eine Saison: Mit Tagesaufträgen, Turm, Duellen, Kampagne und Großbossen sammelst du Saison-Punkte und schaltest 10 Belohnungsstufen frei, die letzte ist eine legendäre Karte. Die Saison-Familie bekommt den ganzen Monat +15 % Angriff und Leben." },
+  i_luck: { t: "Tägliches Glück", b: "Einmal pro Tag drehst du das Glücksrad und öffnest eine von drei Truhen. Was in den Truhen ist, siehst du erst nach der Wahl. Mit höherem Rekord werden die Truhen wertvoller." },
+  i_report: { t: "Kampfbericht", b: "Zeigt für die letzte Welle, die du live verfolgt hast, wie viel Schaden jede Karte gemacht hat (★ = beste Karte, ✝ = gefallen), wie viel Leben die Gegner noch hatten und einen Tipp, woran es lag. Darunter siehst du die letzten Wellen." },
+  i_camp: { t: "Kampagne", b: "Zwölf Kapitel mit kleiner Geschichte. Jedes Kapitel ist ein einzelner Kampf mit deinem aktuellen Team, sofort ausgerechnet – dein Run läuft dabei weiter. Du kannst jedes Kapitel beliebig oft versuchen. Ein Sieg gibt einmalig die Belohnung und öffnet das nächste Kapitel. Am Ende wartet eine legendäre Karte." },
+  i_tower: { t: "Turm der Prüfungen", b: "Ein endloser Turm. Jede Etage ist ein Kampf mit eigener Regel, zum Beispiel gepanzerte, giftige oder wütende Gegner. Jede 10. Etage ist ein Boss. Du kannst beliebig oft versuchen. Etagen geben Münzen, alle 5 Dungeon-Beute, alle 10 ein Premium-Pack und eine Rune. Passe dein Team an die Regel an – gegen Panzer hilft Durchschlag, gegen Gift Heilung." },
+  i_work: { t: "Bewohner", b: "Bewohner arbeiten für dich in Mine, Weberei, Kräutersammlung oder als Schatzsucher – auch wenn das Spiel zu ist, höchstens 24 Stunden am Stück. Du startest mit 2 Bewohnern und kannst bis zu 8 anwerben. Verteile sie mit + und −, je nachdem, was dir gerade fehlt." },
+  i_runes: { t: "Runen", b: "Runen stellst du aus Dungeon-Beute her oder bekommst sie im Turm, beim Glücksrad und in der Saison. Eine Rune gibt einer einzelnen Karte eine zusätzliche Fähigkeit, zum Beispiel Krit, Gift oder Rüstung. Jede Karte hat einen Sockel, erweckte Karten zwei. Einsetzen und Lösen geht über die Kartenansicht; gelöste Runen kommen zurück ins Lager." },
+  i_cos: { t: "Profil und Aussehen", b: "Gib dir einen Namen und wähle Titel, Rahmen und Profilbild – sie erscheinen oben auf der Startseite. Titel und Rahmen schaltest du über Erfolge, Prestige, den Turm und die Kampagne frei. Rein optisch, ohne Einfluss auf den Kampf." },
+  i_best: { t: "Bestiarium", b: "Hier steht jede Gegnerart, die du besiegt hast, mit Anzahl. Ab 50, 200 und 1.000 Siegen über eine Art macht dein Team je +3 % mehr Schaden gegen sie (bis +9 %). Zählt bei allen gewonnenen Wellen, auch offline." },
   i_fuse: { t: "Verschmelzen", b: "Hast du viele Duplikate einer Seltenheit, kannst du sie zu einer zufälligen Karte der nächsthöheren Seltenheit verschmelzen: 10 gewöhnliche → 1 seltene, 10 seltene → 1 epische, 8 epische → 1 legendäre. Es werden zuerst Duplikate von Karten genommen, von denen du am meisten hast. Duplikate brauchst du aber auch zum Verbessern – überleg, was dir wichtiger ist." },
   i_album: { t: "Sammelalbum und Familien", b: "Jede Karte gehört zu einer Familie, zum Beispiel Ritter, Feuermagier oder Barde. Hast du alle Karten einer Familie, holst du dir im Album einmalig Münzen und Ruhm ab. Im Team geben Familien einen Bonus: 2 Karten derselben Familie +8 %, 3 oder mehr +15 % auf Angriff und Leben dieser Karten. Das gilt zusätzlich zum Klassenbonus." },
-  i_duel: { t: "Kartentisch", b: "Hier spielst du mit einem eigenen Deck aus 5 Karten gegen KI-Gegner. In jeder der 5 Runden legst du eine Karte; die KI legt gleichzeitig eine. Die stärkere Karte gewinnt die Runde. Die Stärke ergibt sich aus Seltenheit und Stufe – Upgrades lohnen sich also auch hier. Klassenvorteil +40 %: Kämpfer schlägt Magier, Magier schlägt Wächter, Wächter schlägt Kämpfer. Ein Unterstützer ist selbst eher schwach, gibt aber deiner nächsten Karte +25 %. Jeder Sieg hebt deinen Rang: Gegner werden stärker, Belohnungen größer. Für Siege gibt es Münzen und Tisch-Marken, die du gegen Packs und Material tauschst. Eine starke Hand gewinnt nicht automatisch – die Reihenfolge entscheidet oft." },
+  i_duel: { t: "Kartentisch", b: "Hier spielst du mit einem eigenen Deck aus 5 Karten gegen KI-Gegner. In jeder der 5 Runden legst du eine Karte; die KI legt gleichzeitig eine. Die stärkere Karte gewinnt die Runde. Die Stärke ergibt sich aus Seltenheit und Stufe – Upgrades lohnen sich also auch hier. Klassenvorteil +40 %: Kämpfer schlägt Magier, Magier schlägt Wächter, Wächter schlägt Kämpfer. Ein Unterstützer ist selbst eher schwach, gibt aber deiner nächsten Karte +25 %. Jeder Sieg hebt deinen Rang: Gegner werden stärker, Belohnungen größer. Für Siege gibt es Münzen und Tisch-Marken, die du gegen Packs und Material tauschst. Eine starke Hand gewinnt nicht automatisch – die Reihenfolge entscheidet oft. Pro Duell hast du drei Zauber, jeden einmal: Kraft (+30 % für deine Karte), Blick (du siehst vorher die Karte des Gegners) und Segen (eine verlorene Runde wird ein Unentschieden). Jeder Gegner hat eine Spielweise: aggressiv, vorsichtig, listig oder ausgeglichen – sie steht oben." },
   i_dun: { t: "Dungeons", b: "Es gibt sieben Dungeons. Jeder hat eigene Gegner mit einer Eigenschaft: Gift, Selbstheilung, Dornen, Panzer oder Krit. Jeder lässt eine bestimmte Dungeon-Beute besonders oft fallen und zahlt mehr Münzen, je schwerer er ist. Der Wochen-Dungeon (ab Welle 30) wechselt jede Woche Gegner und Regeln. Alle 50 Wellen wartet ein besonderer Boss, der 4 Beuteteile und ein Premium-Pack bringt. Neue Dungeons öffnen sich mit deinem besten Rekord aller Zeiten – Prestige sperrt sie nicht wieder. Wähle vor dem Run-Start. Manche Teams passen besser zu bestimmten Dungeons, zum Beispiel Durchschlag gegen gepanzerte Golems." },
   i_chal: { t: "Herausforderungen", b: "Freiwillig: Eine Herausforderung macht jede Welle schwerer und erhöht dafür Münzen oder Dungeon-Beute. Wähle sie, bevor du einen Run startest – während eines Runs ist sie gesperrt. Es gibt keine beste Wahl: Ein Team mit viel Heilung kommt mit anderen Herausforderungen klar als eines mit viel Angriff." },
   i_trade: { t: "Händler und Dungeon-Beute", b: "Gewonnene Wellen können Spinnenaugen, Schleimklumpen, Knochensplitter, Fledermausflügel oder Golemkerne geben. Mini-Bosse geben immer 1 Teil, Großbosse 2. Golemkerne werden ab Welle 30 häufiger. Die Chance steigt mit Plünderer, Beutesinn, Kartografie und Spinnenjäger-Ausrüstung. Beim Händler tauschst du Beute gegen Münzen und Material oder kaufst fehlende Teile. Oben steht jeden Tag ein neues Tagesangebot, das du einmal kaufen kannst." },
@@ -1518,7 +1564,7 @@ function sane(j) {
   const au = j.auto || {}; o.auto = { open: au.open ? 1 : 0, up: au.up ? 1 : 0, sell: au.sell ? 1 : 0, keep: Math.floor(num(au.keep, 0, 1e6, 20)) };
   o.chal = CHAL[j.chal] ? j.chal : null;
   const cards = {};
-  for (const id in (j.cards || {})) { const c = POOL[+id], cd = j.cards[id]; if (!c || !cd) continue; cards[id] = { lv: Math.floor(num(cd.lv, 1, CAPS[c.r], 1)), dup: Math.floor(num(cd.dup, 0, 1e9, 0)) } }
+  for (const id in (j.cards || {})) { const c = POOL[+id], cd = j.cards[id]; if (!c || !cd) continue; cards[id] = { lv: Math.floor(num(cd.lv, 1, CAPS[c.r], 1)), dup: Math.floor(num(cd.dup, 0, 1e9, 0)), aw: cd.aw ? 1 : 0, ru: (Array.isArray(cd.ru) ? cd.ru : []).filter(r => RUNES[r]).slice(0, cd.aw ? 2 : 1) } }
   o.cards = cards;
   const cp = 5 + o.slots;
   const clean = (t, bk) => {
@@ -1551,6 +1597,18 @@ function sane(j) {
   o.ach = {}; for (const k in (j.ach || {})) if (ACH.some(a => a.id === k)) o.ach[k] = 1;
   o.stat = {}; for (const k in (j.stat || {})) o.stat[k] = Math.floor(num(j.stat[k], 0, 1e15, 0));
   const op = j.opt || {}; o.opt = { snd: op.snd ? 1 : 0, vib: op.vib === undefined ? 1 : op.vib ? 1 : 0, fold: {} }; for (const k in (op.fold || {})) o.opt.fold[k] = op.fold[k] ? 1 : 0;
+  const str = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
+  o.runes = {}; for (const k in (j.runes || {})) if (RUNES[k]) o.runes[k] = Math.floor(num(j.runes[k], 0, 1e6, 0));
+  o.camp = Math.floor(num(j.camp, 0, CAMP.length, 0));
+  const tw = j.tower || {}; o.tower = { f: Math.floor(num(tw.f, 1, 1e6, 1)), best: Math.floor(num(tw.best, 0, 1e6, 0)) };
+  o.kills = {}; for (const k in (j.kills || {})) if (k.length < 40) o.kills[k] = Math.floor(num(j.kills[k], 0, 1e12, 0));
+  const wk = j.workers || {}; o.workers = { n: Math.floor(num(wk.n, 2, WMAX, 2)) }; let wu = 0; for (const k in JOBS) { const v = Math.min(Math.floor(num(wk[k], 0, WMAX, 0)), o.workers.n - wu); o.workers[k] = v; wu += v }
+  o.wt = Date.now(); o.wacc = {};
+  const lg = j.login || {}; o.login = { d: str(lg.d, 12), streak: Math.floor(num(lg.streak, 0, 7, 0)) };
+  const se = j.season || {}; o.season = { id: str(se.id, 10), xp: Math.floor(num(se.xp, 0, 1e7, 0)), got: {} }; for (const k in (se.got || {})) if (+k >= 0 && +k < SREW.length) o.season.got[k] = 1;
+  const dl = j.daily || {}; o.daily = { wheel: str(dl.wheel, 12), chest: str(dl.chest, 12), wres: str(dl.wres, 40), cres: null };
+  const co = j.cos || {}; o.cos = { name: str(co.name, 16), title: str(co.title, 30), frame: str(co.frame, 20), ava: cards[co.ava] ? +co.ava : null };
+  const tu = j.tut || {}; o.tut = { done: {}, hide: tu.hide ? 1 : 0 }; for (const k in (tu.done || {})) if (+k >= 0 && +k < TUT.length) o.tut.done[k] = 1;
   o.dun = DUNS[j.dun] && o.maxBest >= DUNS[j.dun].req ? j.dun : "krypta";
   o.accOwn = {}; for (const k in (j.accOwn || {})) if (accItem(k)) o.accOwn[k] = 1;
   o.acc = {}; for (const sl in ACC) { const v = (j.acc || {})[sl]; o.acc[sl] = ACC[sl].items[v] && o.accOwn[v] ? v : null }
@@ -1709,7 +1767,7 @@ function renderDorf() {
     }
   }
   c.innerHTML = h;
-  renderTrade(); renderAcc(); renderKitchen(); renderPets(); renderExp();
+  renderTrade(); renderAcc(); renderKitchen(); renderPets(); renderExp(); renderWork(); renderRunes();
 }
 
 // ===== Begleiter, Garten & Küche, Zubehör =====
@@ -1985,6 +2043,222 @@ const WEEKLY=[
 function weekIdx(){return Math.floor(Date.now()/(7*864e5))}
 function weekly(){return WEEKLY[weekIdx()%WEEKLY.length]}
 
+// ===== Inhalte-Paket: Erwachen, Runen, Kampfbericht, Kampagne, Turm, Bestiarium, Bewohner, Glück, Login & Saison, Profil, Einführung =====
+const dayStr=t=>{const d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+function giveAll(g){if(!g)return;const x={...g};if(x.packs){S.packs+=x.packs;delete x.packs}if(x.prem){S.prem+=x.prem;delete x.prem}if(x.mini){S.mini+=x.mini;delete x.mini}if(x.rune){for(let i=0;i<x.rune;i++)addRune(randRune());delete x.rune}if(x.leg){const c=pick("l");give(c);delete x.leg;toast("Legendäre Karte: "+c.n)}gainRes(x)}
+function rewStr(g){const p=[],x={...g};if(x.packs)p.push(x.packs+" Standard-Pack"+(x.packs>1?"s":""));if(x.prem)p.push(x.prem+" Premium-Pack"+(x.prem>1?"s":""));if(x.mini)p.push(x.mini+" Mini-Pack"+(x.mini>1?"s":""));if(x.rune)p.push(x.rune+" Rune"+(x.rune>1?"n":""));if(x.leg)p.push("1 legendäre Karte");["packs","prem","mini","rune","leg"].forEach(k=>delete x[k]);const m=matStr(x);if(m!=="gratis")p.unshift(m);return p.join(" + ")}
+
+// Erwachen: einmal pro Karte auf Höchststufe; +15 % Werte, Fähigkeiten ×1,5 statt ×1,25 und eine Klassen-Fähigkeit dazu
+const AWB={k:["dopp",15],m:["flaeche",20],w:["schild",15],u:["heal",6]};
+const awOf=id=>!!(S.cards[id]&&S.cards[id].aw);
+function awCost(c){return c.r==="d"?{sherb:10,c:Math.round(8000*RM[c.r]),k:3}:{dup:5,c:Math.round(8000*RM[c.r]),k:3}}
+function canAwaken(c){const cd=S.cards[c.id];if(!cd||cd.aw||cd.lv<CAPS[c.r])return false;const k=awCost(c);return S.coins>=k.c&&S.mat.kristall>=k.k&&(k.sherb?S.sherb>=k.sherb:cd.dup>=k.dup)}
+function awaken(id){const c=POOL[id];if(!canAwaken(c))return false;const k=awCost(c),cd=S.cards[id];S.coins-=k.c;S.mat.kristall-=k.k;if(k.sherb)S.sherb-=k.sherb;else cd.dup-=k.dup;cd.aw=1;return true}
+
+// Runen: in Karten-Sockel einsetzen (1 Sockel, erweckte Karten 2); Lösen gibt die Rune zurück
+const RUNES={
+ r_krit:{n:"Krit-Rune",ab:"krit",v:10,cost:{auge:4,kern:1,c:1500}},
+ r_gift:{n:"Gift-Rune",ab:"gift",v:30,cost:{schleim:4,auge:2,c:1500}},
+ r_ruest:{n:"Panzer-Rune",ab:"ruest",v:10,cost:{knochen:5,kern:1,c:1500}},
+ r_vamp:{n:"Blut-Rune",ab:"vamp",v:12,cost:{fluegel:3,knochen:2,c:1500}},
+ r_heal:{n:"Lebens-Rune",ab:"heal1",v:15,cost:{kraut:5,schleim:2,c:1500}},
+ r_dopp:{n:"Wind-Rune",ab:"dopp",v:12,cost:{fluegel:4,kern:1,c:2000}},
+ r_dorn:{n:"Dornen-Rune",ab:"dornen",v:10,cost:{knochen:4,auge:2,c:1500}},
+ r_frost:{n:"Frost-Rune",ab:"frost",v:12,cost:{kraut:3,kern:1,c:2000}}
+};
+const randRune=()=>{const k=Object.keys(RUNES);return k[Math.floor(Math.random()*k.length)]};
+function addRune(r){S.runes[r]=(S.runes[r]||0)+1}
+function runeCost(r){const c={...RUNES[r].cost};for(const x in c)c[x]=Math.ceil(c[x]*craftMult());return c}
+function craftRune(r){if(!RUNES[r])return false;const c=runeCost(r);if(!canPay(c))return false;pay(c);addRune(r);qAdd("craft",1);return true}
+function sockets(id){return 1+(awOf(id)?1:0)}
+function runeAct(id,a){
+ const cd=S.cards[id];if(!cd)return;cd.ru=cd.ru||[];const q=a.split(":");
+ if(q[1]==="in"&&RUNES[q[2]]&&(S.runes[q[2]]||0)>0&&cd.ru.length<sockets(id)){S.runes[q[2]]--;cd.ru.push(q[2])}
+ else if(q[1]==="out"){const r=cd.ru.splice(+q[2],1)[0];if(r)addRune(r)}
+}
+function runeDetHtml(id){
+ const cd=S.cards[id],ru=cd.ru||[],n=sockets(id),own=Object.keys(RUNES).filter(r=>(S.runes[r]||0)>0);
+ let h='<div class="mut" style="margin-top:6px"><b>Runen-Sockel '+ru.length+'/'+n+'</b>'+(n<2?' · erweckte Karten haben 2':'')+'</div>';
+ h+=ru.map((r,i)=>'<div class="two"><span class="mut">'+RUNES[r].n+': '+abName(RUNES[r].ab,RUNES[r].v)+'</span><button class="b2 sm" data-act="ru:out:'+i+'">Lösen</button></div>').join("");
+ if(ru.length<n)h+=own.length?'<div class="chips">'+own.map(r=>'<button class="chip" data-act="ru:in:'+r+'">'+RUNES[r].n+' ('+S.runes[r]+')</button>').join("")+'</div>':'<div class="mut">Keine Runen im Lager – im Dorf unter „Runen“ herstellen.</div>';
+ return h;
+}
+function renderRunes(){
+ const el=$("runes");if(!el)return;
+ el.innerHTML='<div class="mut">Runen setzt du in einer Karte ein (Karte antippen → Runen-Sockel). Jede Karte hat einen Sockel, erweckte Karten zwei. Lösen gibt die Rune zurück. Runen gibt es auch im Turm und beim Glücksrad.</div>'+
+  Object.keys(RUNES).map(r=>{const R=RUNES[r],c=runeCost(r);return '<div class="row"><span class="ico" style="background:#3a4a8a;color:#fff">R</span><span><span class="t1">'+R.n+' · im Lager '+(S.runes[r]||0)+'</span><span class="t2">'+abName(R.ab,R.v)+'</span><span class="t2">Kosten: '+matStr(c)+'</span></span><button class="sm" data-rune="'+r+'" '+(canPay(c)?'':'disabled')+'>Bauen</button></div>'}).join("");
+}
+
+// Kampfbericht: wird bei sichtbaren Kämpfen gefüllt (offline nicht)
+let WLOG=[],RKEY=-1;
+function noteBattle(w,win,turns,P,E){
+ const tot=P.reduce((a,u)=>a+(u.dealt||0),0)||1,ehp=E.reduce((a,u)=>a+Math.max(0,u.hp),0),emh=E.reduce((a,u)=>a+u.mh,0)||1;
+ WLOG.unshift({w,win,turns,team:P.map(u=>({n:u.n,d:Math.round(u.dealt||0),p:Math.round((u.dealt||0)/tot*100),alive:u.hp>0})),left:Math.round(ehp/emh*100),foes:E.map(u=>u.n)});
+ if(WLOG.length>8)WLOG.pop();
+}
+function renderReport(){
+ const el=$("report");if(!el)return;const key=WLOG.length?WLOG[0].w+"|"+WLOG.length+"|"+WLOG[0].turns:"";if(el.dataset.k===key)return;el.dataset.k=key;
+ if(!WLOG.length){el.innerHTML='<div class="mut">Hier erscheint nach jeder Welle, wer wie viel Schaden gemacht hat und warum eine Welle verloren ging. (Nur für Kämpfe, die du live verfolgst.)</div>';return}
+ const L=WLOG[0],mvp=L.team.slice().sort((a,b)=>b.d-a.d)[0];
+ let hint="";if(!L.win){const dead=L.team.filter(x=>!x.alive).length;hint=L.left<35?"Knapp verloren – ein paar Stufen mehr oder eine Mahlzeit reichen vielleicht.":dead===L.team.length&&L.left>60?"Zu wenig Schaden: Angriff verbessern, Krit-Karten oder Fläche gegen viele Gegner.":"Dein Team hält zu wenig aus: Wächter vorne, Heiler hinten oder Leben verbessern."}
+ el.innerHTML='<div class="card"><b>Welle '+L.w+': '+(L.win?'<span class="ok">Sieg</span>':'<span class="warn">Niederlage</span>')+' · '+L.turns+' Züge</b><div class="mut">Gegner: '+L.foes.join(", ")+(L.win?'':' · '+L.left+' % ihres Lebens übrig')+'</div>'+
+  L.team.map(x=>'<div class="qrow"><span>'+(x===mvp?'★ ':'')+x.n+(x.alive?'':' ✝')+'</span><span>'+fmt(x.d)+' ('+x.p+' %)</span></div><div class="bar tiny"><i style="width:'+x.p+'%"></i></div>').join("")+
+  (hint?'<div class="mut" style="margin-top:6px">Tipp: '+hint+'</div>':'')+'</div>'+
+  '<div class="mut">Letzte Wellen: '+WLOG.map(x=>x.w+(x.win?' ✓':' ✗')).join(" · ")+'</div>';
+}
+
+// Gemeinsamer Sofortkampf für Kampagne und Turm (mit deinem aktuellen Team)
+function mkFoe(n,w,hpm,atm,ab,boss){const g=Math.pow(1.08,w-1),b=boss?[7,2.2]:[1,1];return{n,ab:Object.assign({},ab||{}),hp:22*g*hpm*b[0],mh:22*g*hpm*b[0],at:4.2*g*atm*b[1],boss:boss?1:0}}
+function instantBattle(E){
+ const ids=S.team.filter(id=>S.cards[id]);if(!ids.length)return null;
+ const bm=buffs(ids),P=ids.map((id,i)=>mkU(POOL[id],bm,i,S.back[id]));
+ const r=sim(P,E,null);return{win:r.win,turns:r.turns,alive:alive(P).length,team:P.length,left:Math.round(E.reduce((a,u)=>a+Math.max(0,u.hp),0)/(E.reduce((a,u)=>a+u.mh,0)||1)*100)};
+}
+const CAMP=[
+ {n:"Ratten im Keller",t:"Im Gasthaus quiekt es. Der Wirt bittet dich, den Keller zu säubern.",w:6,ene:["Ratte","Ratte","Riesenratte"],rew:{c:600,packs:1}},
+ {n:"Der Schleimweg",t:"Auf dem Weg zur Krypta versperren Schleime die Brücke.",w:12,ene:["Schleim","Schleim","Säureschleim","Schleim"],ab:{vamp:10},rew:{c:1200,schleim:4}},
+ {n:"Der Kryptawächter",t:"Am Tor der Krypta steht ein uralter Wächter.",w:18,ene:["Skelett","Skelett"],boss:"Kryptawächter",bab:{ruest:20},rew:{c:2000,prem:1}},
+ {n:"Netze im Dunkeln",t:"Spinnen haben die Gänge eingesponnen. Ihr Gift ist tückisch.",w:26,ene:["Netzspinne","Giftspinne","Höhlenspinne","Giftspinne"],ab:{gift:30},rew:{c:3000,auge:6}},
+ {n:"Die Brutmutter",t:"Tief in der Höhle wartet die Mutter aller Spinnen.",w:34,ene:["Giftspinne","Giftspinne"],boss:"Brutmutter",bab:{gift:50,flaeche:30},rew:{c:4500,rune:1}},
+ {n:"Sumpflichter",t:"Irrlichter locken dich in den Faulsumpf.",w:44,ene:["Faulgeist","Moorkröte","Sumpfschleim","Faulgeist"],ab:{vamp:20},rew:{c:6000,k:3}},
+ {n:"Knochenmarsch",t:"Ein Heer aus Skeletten zieht Richtung Dorf.",w:55,ene:["Skelett","Knochenhund","Gruftritter","Skelett","Knochenhund"],ab:{dornen:12},rew:{c:8000,knochen:10}},
+ {n:"Der Lich",t:"Hinter dem Heer steht der, der es ruft.",w:66,ene:["Gruftritter","Gruftritter"],boss:"Lich",bab:{dornen:25,rev:1,flaeche:30},rew:{c:11000,prem:2}},
+ {n:"Steinherz",t:"In der Mine erwachen Golems aus dem Fels.",w:80,ene:["Steingolem","Erzgolem","Kristallgolem"],ab:{ruest:30},rew:{c:15000,kern:5}},
+ {n:"Der Urgolem",t:"Der älteste Golem verlässt die Tiefe.",w:95,ene:["Erzgolem","Kristallgolem"],boss:"Urgolem",bab:{ruest:45,konter:25},rew:{c:20000,rune:2}},
+ {n:"Flügel über dem Hort",t:"Wyvern kreisen über dem Drachenhort.",w:110,ene:["Wyvern","Riesenfledermaus","Drachenbrut","Wyvern"],ab:{krit:20},rew:{c:28000,fluegel:10,k:5}},
+ {n:"Der Alte Drache",t:"Das Ende deiner Reise – oder der Anfang einer neuen.",w:130,ene:["Drachenbrut","Feuerechse"],boss:"Alter Drache",bab:{krit:30,atem:1,flaeche:30},rew:{c:40000,leg:1}}
+];
+let CAMPRES=null;
+function campFoes(C){const E=C.ene.map(n=>mkFoe(n,C.w,1.15,1.05,C.ab));if(C.boss)E.unshift(mkFoe(C.boss,C.w,1,1,Object.assign({},C.ab||{},C.bab),1));return E}
+function playCamp(){const i=S.camp||0,C=CAMP[i];if(!C)return null;const r=instantBattle(campFoes(C));if(!r)return null;CAMPRES={i,r};if(r.win){S.camp=i+1;giveAll(C.rew);sXP(50)}return r}
+function renderCamp(){
+ const el=$("camp");if(!el)return;const i=S.camp||0,C=CAMP[i];
+ let h='<div class="mut">Eine Geschichte in '+CAMP.length+' Kapiteln. Jedes Kapitel ist ein einzelner Kampf mit deinem aktuellen Team – du kannst es beliebig oft versuchen. Ein Sieg schaltet das nächste Kapitel frei und gibt einmalig eine Belohnung. Läuft nebenbei, dein Run wird nicht unterbrochen.</div>';
+ if(CAMPRES){const R=CAMPRES.r,X=CAMP[CAMPRES.i];h+='<div class="card"><b>'+X.n+': '+(R.win?'<span class="ok">Sieg!</span>':'<span class="warn">Niederlage</span>')+'</b><div class="mut">'+(R.win?'Belohnung: '+rewStr(X.rew):'Gegner hatten noch '+R.left+' % Leben. Verbessere dein Team und versuch es nochmal.')+'</div></div>'}
+ if(C)h+='<div class="card"><b>Kapitel '+(i+1)+': '+C.n+'</b><div class="mut">'+C.t+'</div><div class="mut">Gegner (Stärke wie Welle '+C.w+'): '+(C.boss?C.boss+' (Boss), ':'')+C.ene.join(", ")+'</div><div class="mut">Belohnung: '+rewStr(C.rew)+'</div><button id="campgo" '+(S.team.length?'':'disabled')+'>Kämpfen</button></div>';
+ else h+='<div class="card"><b>Kampagne abgeschlossen!</b><div class="mut">Du hast alle '+CAMP.length+' Kapitel geschafft. Der Turm der Prüfungen geht endlos weiter.</div></div>';
+ el.innerHTML=h;
+}
+// Turm: endlose Etagen, jede mit eigener Regel; jede 10. Etage ein Boss
+const TRULES=[
+ {n:"Normal",d:"Keine Besonderheit."},{n:"Gepanzert",d:"Gegner haben Rüstung.",ab:{ruest:25}},{n:"Giftig",d:"Gegnertreffer vergiften.",ab:{gift:30}},
+ {n:"Wütend",d:"Gegner machen +30 % Schaden.",at:1.3},{n:"Riesen",d:"Weniger, aber viel zähere Gegner.",hp:1.7,cnt:-1},{n:"Schwarm",d:"Viele schwache Gegner.",hp:0.7,cnt:2},
+ {n:"Dornig",d:"Wer zuschlägt, nimmt Schaden zurück.",ab:{dornen:15}},{n:"Blutsauger",d:"Gegner heilen sich mit Vampirismus.",ab:{vamp:25}},{n:"Scharfschützen",d:"Gegner haben Krit und treffen hinten.",ab:{krit:20,hint:1}}
+];
+const TENE=["Turmwächter","Steinkrieger","Schattenmagier","Turmgeist","Gargoyle","Runenritter"];
+let TOWRES=null;
+function towRule(f){return f%10===0?{n:"Boss-Etage",d:"Ein Turmherr mit Gefolge."}:TRULES[f%TRULES.length]}
+function towFoes(f){const R=towRule(f),w=4+f*3,n=Math.max(2,3+Math.floor(f/8)+(R.cnt||0)),E=[];for(let i=0;i<Math.min(7,n);i++)E.push(mkFoe(TENE[(f+i)%TENE.length],w,R.hp||1,R.at||1,R.ab));if(f%10===0)E.unshift(mkFoe("Turmherr "+(f/10),w,1,1,{ruest:20,krit:15},1));return E}
+function towRew(f){const g={c:Math.round(120*f*(1+0.1*Math.floor(f/10)))};if(f%5===0){g.auge=1;g.knochen=1;g.kern=1}if(f%10===0){g.prem=1;g.rune=1}return g}
+function playTower(){const f=S.tower.f,r=instantBattle(towFoes(f));if(!r)return null;TOWRES={f,r};if(r.win){const g=towRew(f);giveAll(g);S.tower.f=f+1;S.tower.best=Math.max(S.tower.best,f);sXP(20)}return r}
+function renderTower(){
+ const el=$("tower");if(!el)return;const f=S.tower.f,R=towRule(f);
+ let h='<div class="mut">Ein endloser Turm. Jede Etage ist ein Kampf mit eigener Regel und wird schwerer. Du kannst jede Etage beliebig oft versuchen. Alle 5 Etagen gibt es Dungeon-Beute, alle 10 ein Premium-Pack und eine Rune. Höchste Etage: <b>'+S.tower.best+'</b>.</div>';
+ if(TOWRES){const X=TOWRES;h+='<div class="card"><b>Etage '+X.f+': '+(X.r.win?'<span class="ok">geschafft</span>':'<span class="warn">gescheitert</span>')+'</b><div class="mut">'+(X.r.win?'+'+rewStr(towRew(X.f)):'Gegner hatten noch '+X.r.left+' % Leben. Tipp: Die Regel der Etage beachten und das Team anpassen.')+'</div></div>'}
+ h+='<div class="card"><b>Etage '+f+' · '+R.n+'</b><div class="mut">'+R.d+' Gegner: '+towFoes(f).map(u=>u.n).join(", ")+' (Stärke wie Welle '+(4+f*3)+')</div><div class="mut">Belohnung: '+rewStr(towRew(f))+'</div><button id="towgo" '+(S.team.length?'':'disabled')+'>Kämpfen</button></div>';
+ el.innerHTML=h;
+}
+// Bestiarium: besiegte Gegner zählen; ab 50/200/1000 Siegen je +3 % Schaden gegen diese Art
+function bestTier(n){const k=(S.kills&&S.kills[n])||0;return k>=1000?3:k>=200?2:k>=50?1:0}
+function renderBest(){
+ const el=$("best");if(!el)return;const K=S.kills||{},L=Object.keys(K).sort((a,b)=>K[b]-K[a]);
+ const sig=L.length+"|"+L.slice(0,3).map(k=>K[k]).join(",");if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+ el.innerHTML='<div class="mut">Jeder besiegte Gegner zählt. Ab 50, 200 und 1.000 Siegen über eine Gegnerart macht dein Team je +3 % mehr Schaden gegen sie. '+L.length+' Arten entdeckt.</div>'+
+  (L.length?L.map(n=>{const k=K[n],t=bestTier(n),nx=[50,200,1000].find(x=>x>k);return '<div class="qrow"><span>'+n+' '+"★".repeat(t)+'</span><span>'+fmt(k)+(nx?' / '+fmt(nx):' · max')+(t?' · +'+3*t+' %':'')+'</span></div>'}).join(""):'<div class="mut">Noch keine Gegner besiegt.</div>');
+}
+// Bewohner: Arbeiter produzieren nebenbei (auch offline, höchstens 24 Std. am Stück)
+const JOBS={mine:{n:"Mine",d:"3 Erz pro Stunde",k:"erz",r:3},web:{n:"Weberei",d:"1,5 Stoff pro Stunde",k:"stoff",r:1.5},kraut:{n:"Kräutersammler",d:"1,5 Kräuter pro Stunde (bis zum Kräuterlager)",k:"kraut",r:1.5},such:{n:"Schatzsucher",d:"0,6 Dungeon-Beute pro Stunde",k:"loot",r:0.6}};
+const WMAX=8;
+function wFree(){const W=S.workers;return W.n-Object.keys(JOBS).reduce((a,k)=>a+(W[k]||0),0)}
+function wCost(){return Math.round(3000*Math.pow(2,S.workers.n-2))}
+function hireW(){if(S.workers.n>=WMAX||S.coins<wCost())return false;S.coins-=wCost();S.workers.n++;return true}
+function setJob(k,d){const W=S.workers;if(!JOBS[k])return false;if(d>0&&wFree()<1)return false;if(d<0&&!(W[k]>0))return false;W[k]=(W[k]||0)+d;return true}
+function workTick(){
+ const n=Date.now();if(!S.wt){S.wt=n;return}const dt=Math.min(24,(n-S.wt)/3600000);if(dt<1/60)return;S.wt=n;
+ const W=S.workers,A=S.wacc;
+ for(const k in JOBS){const c=W[k]||0;if(!c)continue;A[k]=(A[k]||0)+c*JOBS[k].r*dt;const whole=Math.floor(A[k]);if(whole<1)continue;A[k]-=whole;
+  if(k==="mine")S.mat.erz+=whole;else if(k==="web")S.mat.stoff+=whole;else if(k==="kraut")S.loot.kraut=Math.min(herbCap(),(S.loot.kraut||0)+whole);else for(let i=0;i<whole;i++){const t=pickLoot(30);S.loot[t]=(S.loot[t]||0)+1}}
+}
+function renderWork(){
+ const el=$("work");if(!el)return;const W=S.workers;
+ el.innerHTML='<div class="mut">Bewohner arbeiten für dich – auch wenn das Spiel zu ist (höchstens 24 Stunden am Stück). Teile sie mit + und − auf. Bewohner: '+W.n+'/'+WMAX+' · frei: <b>'+wFree()+'</b></div>'+
+  Object.keys(JOBS).map(k=>'<div class="row"><span class="ico" style="background:var(--card2);color:var(--tx)">'+(W[k]||0)+'</span><span><span class="t1">'+JOBS[k].n+'</span><span class="t2">Je Bewohner '+JOBS[k].d+'</span></span><span class="two" style="margin:0"><button class="sm b2" data-job="'+k+':-1" '+(W[k]>0?'':'disabled')+'>−</button><button class="sm" data-job="'+k+':1" '+(wFree()>0?'':'disabled')+'>+</button></span></div>').join("")+
+  (W.n<WMAX?'<button class="b2" id="hirew" '+(S.coins<wCost()?'disabled':'')+'>Bewohner anwerben · '+fmt(wCost())+' $</button>':'<div class="mut">Alle Häuser sind belegt.</div>');
+}
+// Tägliches Glück: Glücksrad und Schatztruhe, je einmal pro Tag
+const WHEEL=[{n:"500 $",g:{c:500},w:20},{n:"2.000 $",g:{c:2000},w:10},{n:"2 Standard-Packs",g:{packs:2},w:15},{n:"1 Premium-Pack",g:{prem:1},w:6},{n:"6 Kräuter",g:{kraut:6},w:14},{n:"1 Kristall",g:{k:1},w:8},{n:"3 Golemkerne",g:{kern:3},w:9},{n:"1 Rune",g:{rune:1},w:8},{n:"5 Spinnenaugen",g:{auge:5},w:10}];
+function spinWheel(){if(S.daily.wheel===today())return null;let r=Math.random()*WHEEL.reduce((a,x)=>a+x.w,0);let X=WHEEL[0];for(const x of WHEEL){r-=x.w;if(r<0){X=x;break}}S.daily.wheel=today();S.daily.wres=X.n;giveAll(X.g);return X}
+function chestPool(){const m=1+Math.floor((S.maxBest||0)/50);return[{n:fmt(800*m)+" $",g:{c:800*m}},{n:m+" Standard-Pack"+(m>1?"s":""),g:{packs:m}},{n:"1 Premium-Pack",g:{prem:1}},{n:(2+m)+" Knochensplitter",g:{knochen:2+m}},{n:"1 Rune",g:{rune:1}},{n:(4+m)+" Kräuter",g:{kraut:4+m}},{n:"2 Kristalle",g:{k:2}}]}
+function openChest(i){if(S.daily.chest===today())return null;const P=chestPool(),three=[0,1,2].map(()=>P[Math.floor(Math.random()*P.length)]);S.daily.chest=today();S.daily.cres={pick:i,all:three.map(x=>x.n)};giveAll(three[i].g);return three[i]}
+function renderLuck(){
+ const el=$("luck");if(!el)return;const D=S.daily,wd=D.wheel===today(),cd=D.chest===today(),sg=[D.wheel,D.chest,today()].join("|");if(el.dataset.sig===sg)return;el.dataset.sig=sg;
+ el.innerHTML='<div class="mut">Jeden Tag einmal: das Glücksrad drehen und eine von drei Truhen öffnen. Morgen geht es wieder.</div>'+
+  '<div class="row"><span class="ico" style="background:var(--acc);color:var(--ink)">◎</span><span><span class="t1">Glücksrad</span><span class="t2">'+(wd?'Heute gewonnen: '+(D.wres||"–"):'Mögliche Preise: '+WHEEL.map(x=>x.n).join(", "))+'</span></span><button class="sm" id="wheel" '+(wd?'disabled':'')+'>'+(wd?'Morgen':'Drehen')+'</button></div>'+
+  '<div class="card"><b>Schatztruhen</b><div class="mut">'+(cd&&D.cres?'Gewählt: '+D.cres.all[D.cres.pick]+' · in den anderen: '+D.cres.all.filter((_,i)=>i!==D.cres.pick).join(", "):'Wähle eine Truhe – was drin ist, siehst du erst danach.')+'</div><div class="chips">'+[0,1,2].map(i=>'<button class="chip'+(cd&&D.cres&&D.cres.pick===i?' on':'')+'" data-chest="'+i+'" '+(cd?'disabled':'')+'>Truhe '+(i+1)+'</button>').join("")+'</div></div>';
+}
+// Login-Bonus (7-Tage-Kreis) und Saison (pro Kalendermonat)
+const LOGIN=[{c:300},{packs:1},{kraut:6},{kern:2},{c:1500},{packs:2,k:1},{prem:1,k:2}];
+function loginReady(){return S.login.d!==today()}
+function claimLogin(){if(!loginReady())return null;const y=dayStr(Date.now()-864e5);S.login.streak=S.login.d===y?S.login.streak%7+1:1;S.login.d=today();const g=LOGIN[S.login.streak-1];giveAll(g);sXP(20);return g}
+const monthKey=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)};
+function seasonSync(){if(S.season.id!==monthKey())S.season={id:monthKey(),xp:0,got:{}}}
+function seasonFam(){let h=0;for(const ch of monthKey()+"s")h=(h*31+ch.charCodeAt(0))>>>0;const k=Object.keys(FAMS);return k[h%k.length]}
+const STIER=150,SREW=[{c:1000},{packs:2},{kraut:8,kern:2},{rune:1},{c:4000},{prem:1},{k:3},{rune:2},{prem:2,c:6000},{leg:1}];
+function sXP(n){if(!S.season)return;seasonSync();S.season.xp+=n}
+function sTier(){return Math.min(SREW.length,Math.floor(S.season.xp/STIER))}
+function claimSeason(i){seasonSync();if(i>=sTier()||S.season.got[i])return false;S.season.got[i]=1;giveAll(SREW[i]);return true}
+function renderSeason(){
+ const el=$("season");if(!el)return;seasonSync();const sg=[S.season.xp,S.login.d,Object.keys(S.season.got).join(),today()].join("|");if(el.dataset.sig===sg)return;el.dataset.sig=sg;const t=sTier(),xp=S.season.xp,fam=seasonFam(),L=loginReady();
+ const d=new Date(),left=new Date(d.getFullYear(),d.getMonth()+1,1)-d;
+ el.innerHTML='<div class="row"><span class="ico" style="background:var(--acc);color:var(--ink)">'+(L?'!':S.login.streak)+'</span><span><span class="t1">Tagesbonus · Tag '+(L?(S.login.d===dayStr(Date.now()-864e5)?S.login.streak%7+1:1):S.login.streak)+' von 7</span><span class="t2">'+(L?'Heute: '+rewStr(LOGIN[(S.login.d===dayStr(Date.now()-864e5)?S.login.streak%7:0)]):'Abgeholt. Komm morgen wieder – an Tag 7 gibt es ein Premium-Pack.')+'</span></span><button class="sm" id="login" '+(L?'':'disabled')+'>'+(L?'Abholen':'Erledigt')+'</button></div>'+
+  '<div class="card"><b>Saison '+monthKey()+' · Stufe '+t+'/'+SREW.length+'</b><div class="mut">Saison-Familie: <b>'+(SN[fam]||fam)+'</b> – diese Karten haben diesen Monat +15 % Angriff und Leben. Noch '+Math.ceil(left/864e5)+' Tage.</div>'+
+  '<div class="mut">Saison-Punkte: <b>'+xp+'</b> · je '+STIER+' eine Stufe. Punkte: Auftrag 30 · Tagesbonus 20 · Turm-Etage 20 · Duell-Sieg 15 · Kapitel 50 · Großboss 5.</div>'+
+  '<div class="bar"><i style="width:'+Math.min(100,(xp%STIER)/STIER*100)+'%"></i></div>'+
+  '<div class="chips">'+SREW.map((g,i)=>'<button class="chip'+(S.season.got[i]?' on':'')+'" data-srew="'+i+'" '+(i<t&&!S.season.got[i]?'':'disabled')+'>'+(i+1)+': '+rewStr(g)+(S.season.got[i]?' ✓':'')+'</button>').join("")+'</div></div>';
+}
+// Profil & Aussehen
+const TITLES=[{n:"Neuling",ok:()=>true},{n:"Abenteurer",ok:()=>achCount()>=3},{n:"Veteran",ok:()=>achCount()>=6},{n:"Held",ok:()=>achCount()>=10},{n:"Legende",ok:()=>achCount()>=14},{n:"Turmstürmer",ok:()=>S.tower.best>=25},{n:"Drachentöter",ok:()=>(S.camp||0)>=CAMP.length},{n:"Kartenhai",ok:()=>st("duel")>=25},{n:"Wiedergeborener",ok:()=>(S.prestige||0)>=3}];
+const FRAMES=[{n:"Holz",col:"#8a6a3a",ok:()=>true},{n:"Silber",col:"#c0c8d8",ok:()=>achCount()>=4},{n:"Gold",col:"#ffd447",ok:()=>achCount()>=8},{n:"Smaragd",col:"#57d36b",ok:()=>(S.prestige||0)>=1},{n:"Amethyst",col:"#9b59b6",ok:()=>(S.prestige||0)>=3},{n:"Glut",col:"#ff6b3a",ok:()=>S.tower.best>=30}];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function cosFrame(){const f=FRAMES.find(x=>x.n===S.cos.frame&&x.ok());return f?f.col:"var(--line)"}
+function cosTitle(){const t=TITLES.find(x=>x.n===S.cos.title&&x.ok());return t?t.n:"Neuling"}
+function renderCos(){
+ const el=$("cos");if(!el)return;
+ el.innerHTML='<div class="mut">Dein Name, Titel, Rahmen und Profilbild erscheinen oben auf der Startseite. Neue Titel und Rahmen schaltest du über Erfolge, Prestige, den Turm und die Kampagne frei.</div>'+
+  '<div class="two"><input id="cosname" maxlength="16" placeholder="Dein Name" value="'+esc(S.cos.name||"")+'" style="font:18px VT323,monospace;padding:6px;background:var(--bg2);color:var(--tx);border:2px solid var(--line)"><button class="sm" id="cossave">Speichern</button></div>'+
+  '<div class="mut">Titel:</div><div class="chips">'+TITLES.map(t=>'<button class="chip'+(cosTitle()===t.n?' on':'')+'" data-tit="'+t.n+'" '+(t.ok()?'':'disabled')+'>'+t.n+(t.ok()?'':' 🔒')+'</button>').join("")+'</div>'+
+  '<div class="mut">Rahmen:</div><div class="chips">'+FRAMES.map(f=>'<button class="chip'+(S.cos.frame===f.n&&f.ok()?' on':'')+'" data-frm="'+f.n+'" style="border-color:'+f.col+'" '+(f.ok()?'':'disabled')+'>'+f.n+(f.ok()?'':' 🔒')+'</button>').join("")+'</div>'+
+  '<div class="mut">Profilbild – tippe eine deiner Karten:</div><div class="grid" id="cosava">'+Object.keys(S.cards).map(Number).filter(id=>POOL[id]).sort((a,b)=>RO.indexOf(POOL[a].r)-RO.indexOf(POOL[b].r)).slice(0,24).map(id=>tile(POOL[id],S.cos.ava===id?"gewählt":RN[POOL[id].r])).join("")+'</div>';
+}
+// Einführung für neue Spieler
+const TUT=[
+ {n:"Öffne ein Pack",h:"Im Karten-Tab unter „Packs“ auf „Öffnen“ tippen.",ok:()=>st("pack")>=1||Object.keys(S.cards).length>3,go:2},
+ {n:"Lege 3 Karten ins Team",h:"Karten → Team → auf ein freies + tippen und eine Karte wählen.",ok:()=>S.team.length>=3,go:2},
+ {n:"Starte einen Run",h:"Im Run-Tab auf „Run starten“ – dein Team kämpft dann von allein.",ok:()=>runActive()||st("win")>=1,go:3},
+ {n:"Verbessere eine Karte",h:"Mit Duplikaten wird eine Karte stärker: Karte antippen → „Stufe“.",ok:()=>st("lvl")>=1,go:2},
+ {n:"Gewinne 10 Wellen",h:"Lass dein Team einfach laufen – auch offline geht es weiter.",ok:()=>st("win")>=10||S.maxBest>=10,go:3},
+ {n:"Baue ein Gebäude",h:"Im Dorf-Tab ein Gebäude bauen, zum Beispiel die Schmiede.",ok:()=>Object.values(S.dorf).some(x=>x>0),go:4},
+ {n:"Kaufe eine Fertigkeit",h:"Unter Mehr → Fertigkeiten einen Knoten für Münzen kaufen.",ok:()=>Object.values(S.sk).some(x=>x>0),go:5}
+];
+function checkTut(){let ch=0;TUT.forEach((t,i)=>{if(!S.tut.done[i]&&t.ok()){S.tut.done[i]=1;S.coins+=150*(i+1);if(i===TUT.length-1)S.packs+=2;ch=1;toast("Einführung: „"+t.n+"“ geschafft · +"+150*(i+1)+" $")}});return ch}
+function tutHtml(){
+ if(S.tut.hide)return"";const i=TUT.findIndex((t,k)=>!S.tut.done[k]);if(i<0)return"";const T=TUT[i];
+ return '<div class="card" style="border-color:var(--acc)"><div class="ct">Einführung '+(i+1)+'/'+TUT.length+'</div><b>'+T.n+'</b><div class="mut">'+T.h+' Belohnung: '+150*(i+1)+' $'+(i===TUT.length-1?' + 2 Packs':'')+'.</div><div class="two"><button class="sm" data-go="'+T.go+'">Hinführen</button><button class="sm b2" id="tuthide">Ausblenden</button></div></div>';
+}
+
+// Kartentisch: Zauber (je einmal pro Duell) und Spielweisen der KI-Gegner
+const SPELLS={kraft:{n:"Kraft",d:"+30 % für deine Karte in dieser Runde"},blick:{n:"Blick",d:"Du siehst die Karte des Gegners, bevor du wählst"},segen:{n:"Segen",d:"Verlierst du diese Runde, wird es ein Unentschieden"}};
+const STYLEN={aggressiv:"legt seine stärksten Karten früh",vorsichtig:"hebt starke Karten für das Ende auf",listig:"rät oft deine Klasse und kontert",ausgeglichen:"spielt mal so, mal so"};
+function duelStyle(){return ["aggressiv","vorsichtig","listig","ausgeglichen"][(duelRank()-1)%4]}
+function castSpell(k){if(!DUEL||DUEL.done||!DUEL.sp||!DUEL.sp[k]||DUEL.cast)return false;DUEL.sp[k]=0;DUEL.cast=k;if(k==="blick")DUEL.pre=aiPick(null);return true}
+function spellHtml(){
+ if(DUEL.cast){let h='<div class="mut">Aktiver Zauber: <b>'+SPELLS[DUEL.cast].n+'</b> – '+SPELLS[DUEL.cast].d+'.</div>';if(DUEL.pre!=null){const x=DUEL.foe[DUEL.pre],c=POOL[x.id];h+='<div class="mut">Der Gegner legt: <b>'+c.n+'</b> ('+CL[c.cl][0]+', Stärke '+cardPow(c,x.lv)+')</div>'}return h}
+ const L=Object.keys(SPELLS).filter(k=>DUEL.sp&&DUEL.sp[k]);
+ return L.length?'<div class="mut">Zauber (je einmal pro Duell, vor dem Legen):</div><div class="chips">'+L.map(k=>'<button class="chip" data-dsp="'+k+'">'+SPELLS[k].n+': '+SPELLS[k].d+'</button>').join("")+'</div>':'';
+}
+function awStr(c){const k=awCost(c);return fmt(k.c)+" $ + "+k.k+" Kristall + "+(k.sherb?k.sherb+" Scherben":k.dup+" Duplikate")}
+function openFoldOf(id){const el=$(id);if(!el)return;const f=el.closest(".fold");if(f&&f.classList.contains("closed")){f.classList.remove("closed");const h=f.previousElementSibling;if(h)h.classList.remove("closed")}}
+
 // ===== Kartenfamilien, Sammelalbum, Verschmelzen, Tagesangebot =====
 function famCount(ids){const f={};(ids||S.team).forEach(id=>{const c=POOL[id];if(c)f[c.ab]=(f[c.ab]||0)+1});return f}
 function famMult(n){return n>=3?1.15:n>=2?1.08:1}
@@ -2053,20 +2327,23 @@ function foeDeck(){
 }
 // Stärke einer gelegten Karte in der Runde: Grundwert, Klassenvorteil +40 %, Unterstützer-Bonus aus der Vorrunde +25 %
 function roundPow(c,lv,other,boost){let p=cardPow(c,lv);if(BEATS[c.cl]===other.cl)p*=1.4;if(boost)p*=1.25;return Math.round(p)}
-function startDuel(){const d=duelDeck();if(d.length<5)return false;DUEL={hand:d.slice(),foe:foeDeck(),me:0,ai:0,round:1,log:[],pb:0,ab:0,done:0};return true}
+function startDuel(){const d=duelDeck();if(d.length<5)return false;DUEL={hand:d.slice(),foe:foeDeck(),me:0,ai:0,round:1,log:[],pb:0,ab:0,done:0,sp:{kraft:1,blick:1,segen:1},cast:null,pre:null};return true}
 function aiPick(myC){
- const F=DUEL.foe;let best=0,bv=-1;
- F.forEach((x,i)=>{const c=POOL[x.id];let v=cardPow(c,x.lv)*(0.85+Math.random()*0.3);if(myC&&BEATS[c.cl]===myC.cl)v*=1.4;if(c.cl==="u"&&DUEL.round<5)v*=1.1;if(v>bv){bv=v;best=i}});
+ const F=DUEL.foe,st=duelStyle(),late=DUEL.round>=4;let best=0,bv=-Infinity;
+ F.forEach((x,i)=>{const c=POOL[x.id];let v=cardPow(c,x.lv)*(st==="aggressiv"?0.95+Math.random()*0.1:0.85+Math.random()*0.3);
+  if(myC&&BEATS[c.cl]===myC.cl)v*=1.4;if(c.cl==="u"&&DUEL.round<5)v*=1.1;
+  if(st==="vorsichtig"&&!late)v=-v;
+  if(v>bv){bv=v;best=i}});
  return best;
 }
 function playDuel(id){
  if(!DUEL||DUEL.done)return;const hi=DUEL.hand.indexOf(id);if(hi<0)return;
  const myC=POOL[id],myLv=S.cards[id].lv;
  // Die KI sieht deine Karte nicht – sie rät nur ein wenig anhand ihrer eigenen Hand.
- const fi=aiPick(Math.random()<0.35?myC:null),fx=DUEL.foe[fi],fc=POOL[fx.id];
- const mp=roundPow(myC,myLv,fc,DUEL.pb),ap=roundPow(fc,fx.lv,myC,DUEL.ab);
- const res=mp>ap?1:mp<ap?-1:0;if(res>0)DUEL.me++;else if(res<0)DUEL.ai++;
- DUEL.log.push({m:myC.n,mp,a:fc.n,ap,res,adv:BEATS[myC.cl]===fc.cl?1:BEATS[fc.cl]===myC.cl?-1:0});
+ const cast=DUEL.cast,fi=DUEL.pre!=null?DUEL.pre:aiPick(Math.random()<(duelStyle()==="listig"?0.65:0.35)?myC:null),fx=DUEL.foe[fi],fc=POOL[fx.id];
+ let mp=roundPow(myC,myLv,fc,DUEL.pb);const ap=roundPow(fc,fx.lv,myC,DUEL.ab);if(cast==="kraft")mp=Math.round(mp*1.3);
+ let res=mp>ap?1:mp<ap?-1:0;if(cast==="segen"&&res<0)res=0;DUEL.cast=null;DUEL.pre=null;if(res>0)DUEL.me++;else if(res<0)DUEL.ai++;
+ DUEL.log.push({m:myC.n,mp,a:fc.n,ap,res,sp:cast,adv:BEATS[myC.cl]===fc.cl?1:BEATS[fc.cl]===myC.cl?-1:0});
  DUEL.pb=myC.cl==="u"?1:0;DUEL.ab=fc.cl==="u"?1:0;
  DUEL.hand.splice(hi,1);DUEL.foe.splice(fi,1);DUEL.round++;
  if(DUEL.round>5)finishDuel();
@@ -2075,13 +2352,13 @@ function finishDuel(){
  DUEL.done=1;const d=S.duel,win=DUEL.me>DUEL.ai,draw=DUEL.me===DUEL.ai;
  const coins=Math.round((win?300:draw?120:60)*(1+0.5*(d.rank-1))*(1+0.1*skl("duell"))),tok=win?2+(S.big.champion?1:0):draw?1:0;
  S.coins+=coins;d.tok+=tok;
- if(win){d.w++;d.rank++}else if(!draw)d.l++;
+ if(win){d.w++;d.rank++;sXP(15)}else if(!draw)d.l++;
  DUEL.result={win,draw,coins,tok};qAdd("duel",win?1:0);
 }
 function buyDuel(i){const X=DUEL_SHOP[i];if(!X||S.duel.tok<X.cost)return false;S.duel.tok-=X.cost;X.give();return true}
 function renderDuel(){
  const el=$("duel");if(!el)return;const d=S.duel,deck=duelDeck();
- let h='<div class="card"><b>Rang '+d.rank+' · nächster Gegner: '+duelFoeName()+'</b><div class="mut">Siege '+d.w+' · Niederlagen '+d.l+' · Tisch-Marken <b>'+d.tok+'</b></div>'+
+ let h='<div class="card"><b>Rang '+d.rank+' · nächster Gegner: '+duelFoeName()+'</b><div class="mut">Spielweise: '+duelStyle()+' – '+STYLEN[duelStyle()]+'</div><div class="mut">Siege '+d.w+' · Niederlagen '+d.l+' · Tisch-Marken <b>'+d.tok+'</b></div>'+
   ((!DUEL||DUEL.done)?'<div class="mut">So geht’s: Du spielst 5 Runden mit deinen 5 Deck-Karten. Jede Runde legst du eine Karte, die KI auch. Die stärkere Karte gewinnt die Runde. Stärke = Seltenheit × Stufe. Klassenvorteil +40 %: Kämpfer schlägt Magier, Magier schlägt Wächter, Wächter schlägt Kämpfer. Ein Unterstützer gibt deiner nächsten Karte +25 %. Wer mehr Runden gewinnt, gewinnt das Duell.</div>':'')+'</div>';
  if(!DUEL||DUEL.done){
   if(DUEL&&DUEL.result){const R=DUEL.result;h+='<div class="card"><b>'+(R.win?'Sieg! '+DUEL.me+':'+DUEL.ai:R.draw?'Unentschieden '+DUEL.me+':'+DUEL.ai:'Niederlage '+DUEL.me+':'+DUEL.ai)+'</b><div class="mut">+'+fmt(R.coins)+' $'+(R.tok?' · +'+R.tok+' Tisch-Marken':'')+(R.win?' · Rang '+d.rank+' erreicht':'')+'</div>'+duelLog()+'</div>'}
@@ -2092,11 +2369,11 @@ function renderDuel(){
   h+='<h2>Marken-Tausch</h2>'+DUEL_SHOP.map((X,i)=>'<div class="row"><span class="ico" style="background:var(--card2);color:var(--acc)">M</span><span><span class="t1">'+X.n+'</span><span class="t2">'+X.cost+' Tisch-Marke'+(X.cost>1?'n':'')+'</span></span><button class="sm" data-dshop="'+i+'" '+(d.tok<X.cost?'disabled':'')+'>Tauschen</button></div>').join("");
  }else{
   h+='<div class="card"><b>Runde '+DUEL.round+' / 5 · Stand '+DUEL.me+' : '+DUEL.ai+'</b><div class="mut">'+duelFoeName()+' hat noch '+DUEL.foe.length+' Karten. '+(DUEL.pb?'Dein Unterstützer stärkt deine nächste Karte (+25 %). ':'')+(DUEL.ab?'Der Gegner hat einen Unterstützer-Bonus. ':'')+'</div>'+duelLog()+'</div>'+
-   '<div class="mut">Wähle deine Karte für diese Runde:</div><div class="grid" id="dhand">'+DUEL.hand.map(id=>tile(POOL[id],CL[POOL[id].cl][0]+" · "+cardPow(POOL[id],S.cards[id].lv))).join("")+'</div>';
+   spellHtml()+'<div class="mut">Wähle deine Karte für diese Runde:</div><div class="grid" id="dhand">'+DUEL.hand.map(id=>tile(POOL[id],CL[POOL[id].cl][0]+" · "+cardPow(POOL[id],S.cards[id].lv))).join("")+'</div>';
  }
  el.innerHTML=h;
 }
-function duelLog(){return DUEL.log.length?'<div class="mut">'+DUEL.log.map((x,i)=>(i+1)+'. '+x.m+' ('+x.mp+(x.adv>0?', Vorteil':'')+') gegen '+x.a+' ('+x.ap+(x.adv<0?', Vorteil':'')+') → '+(x.res>0?'gewonnen':x.res<0?'verloren':'gleich')).join('<br>')+'</div>':''}
+function duelLog(){return DUEL.log.length?'<div class="mut">'+DUEL.log.map((x,i)=>(i+1)+'. '+x.m+' ('+x.mp+(x.adv>0?', Vorteil':'')+') gegen '+x.a+' ('+x.ap+(x.adv<0?', Vorteil':'')+') → '+(x.res>0?'gewonnen':x.res<0?'verloren':'gleich')+(x.sp?' · '+SPELLS[x.sp].n:'')).join('<br>')+'</div>':''}
 
 // Dungeons: eigene Gegner, Eigenschaften (nutzen das Fähigkeitensystem der Karten) und Lieblings-Beute
 const DUNS={
@@ -2223,7 +2500,7 @@ $("opt").onclick = e => { const b = e.target.closest("[data-opt]"); if (!b) retu
 $("det").onclick = e => {
   const b = e.target.closest("button"); if (!b || b.disabled || sel === null) return;
   const a = b.dataset.act;
-  if (a === "team") toggle(sel); else if (a === "row") moveRow(sel); else if (a === "up") lvUp(sel); else if (a === "upmax") { const n = upgradeCards([sel], true); if (n) toast(POOL[sel].n + ": +" + n + " Stufen.") } else if (a === "focus") S.focus = S.focus === sel ? null : sel;
+  if (a && a.indexOf("ru:") === 0) runeAct(sel, a); else if (a === "awaken") { if (awaken(sel)) toast(POOL[sel].n + " ist erwacht!") } else if (a === "team") toggle(sel); else if (a === "row") moveRow(sel); else if (a === "up") lvUp(sel); else if (a === "upmax") { const n = upgradeCards([sel], true); if (n) toast(POOL[sel].n + ": +" + n + " Stufen.") } else if (a === "focus") S.focus = S.focus === sel ? null : sel;
   else if (a === "s1") sellDup(sel, false); else if (a === "sall") sellDup(sel, true);
   renderTeam(); update(); save();
 };
@@ -2255,9 +2532,14 @@ $("duel").onclick = e => {
     renderDuel(); update(); save(); return;
   }
   if (!b) return;
-  if (b.id === "dauto") autoDeck(); else if (b.id === "dgo") startDuel(); else if (b.dataset.dshop) buyDuel(+b.dataset.dshop); else return;
+  if (b.dataset.dsp) castSpell(b.dataset.dsp); else if (b.id === "dauto") autoDeck(); else if (b.id === "dgo") startDuel(); else if (b.dataset.dshop) buyDuel(+b.dataset.dshop); else return;
   renderDuel(); update(); save();
 };
+$("camp").onclick = e => { if (!e.target.closest("#campgo")) return; const r = playCamp(); if (r) { toast(r.win ? "Kapitel geschafft!" : "Niederlage – verbessere dein Team und versuch es nochmal."); renderCamp(); renderPacks(); update(); save() } };
+$("tower").onclick = e => { if (!e.target.closest("#towgo")) return; const r = playTower(); if (r) { toast(r.win ? "Etage geschafft!" : "Gescheitert – versuch es nochmal."); renderTower(); renderPacks(); update(); save() } };
+$("season").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; if (b.id === "login") { const g = claimLogin(); if (g) toast("Tagesbonus: " + rewStr(g)) } else if (b.dataset.srew) { const i = +b.dataset.srew; if (claimSeason(i)) toast("Saison-Belohnung: " + rewStr(SREW[i])) } else return; renderSeason(); renderPacks(); renderHome(); update(); save() };
+$("luck").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; if (b.id === "wheel") { const x = spinWheel(); if (x) { fx("rare"); toast("Glücksrad: " + x.n) } } else if (b.dataset.chest) { const x = openChest(+b.dataset.chest); if (x) toast("Truhe: " + x.n) } else return; renderLuck(); renderPacks(); renderHome(); update(); save() };
+$("cos").onclick = e => { const k = e.target.closest("#cosava .karte[data-id]"), b = e.target.closest("button"); if (k) S.cos.ava = +k.dataset.id; else if (b && b.id === "cossave") S.cos.name = ($("cosname").value || "").slice(0, 16); else if (b && b.dataset.tit && !b.disabled) S.cos.title = b.dataset.tit; else if (b && b.dataset.frm && !b.disabled) S.cos.frame = b.dataset.frm; else return; renderCos(); renderHome(); save() };
 $("dun").onclick = e => { const b = e.target.closest("[data-dun]"); if (!b || b.disabled || runActive() || !dunOpen(b.dataset.dun)) return; S.dun = b.dataset.dun; renderDun(); save() };
 $("chal").onclick = e => { const b = e.target.closest("[data-ch]"); if (!b || b.disabled || runActive()) return; S.chal = b.dataset.ch || null; renderChal(); save() };
 $("prestige").onclick = e => { if (!e.target.closest("#prestige-go") || S.best < prestigeGoal() || runActive()) return; popup("Prestige starten?", "Dein Rekord und die Welle werden zurückgesetzt. Sammlung, Team, Dorf, Skills und Vorräte bleiben erhalten. Du bekommst dauerhaft +5 % Münzen und " + ppGain() + " Prestige-Punkte.", () => { if (!doPrestige()) return; renderTeam(); renderSk(); update(); save(); toast("Prestige " + S.prestige + " · Münzbonus +" + (S.prestige*5) + " % · Prestige-Punkte: " + S.pp) }) };
@@ -2281,6 +2563,9 @@ $("skl").onclick = e => {
 };
 $("s4").onclick = e => {
   const b = e.target.closest("button");
+  if (b && b.dataset.job && !b.disabled) { const q = b.dataset.job.split(":"); setJob(q[0], +q[1]); renderDorf(); save(); return }
+  if (b && b.id === "hirew" && !b.disabled) { hireW(); renderDorf(); update(); save(); return }
+  if (b && b.dataset.rune && !b.disabled) { if (craftRune(b.dataset.rune)) toast(RUNES[b.dataset.rune].n + " hergestellt."); renderDorf(); update(); save(); return }
   if (b && b.dataset.ku && !b.disabled) { eqUp(b.dataset.ku); renderDorf(); update(); save(); return }
   if (b && !b.disabled && (b.dataset.cook || b.dataset.pet || b.dataset.petup || b.dataset.petbuy || b.dataset.acc || b.dataset.accc)) {
     const d = b.dataset;
@@ -2349,14 +2634,14 @@ document.addEventListener("click", e => {
 
 // ===== Aufklappbare Abschnitte =====
 // Selten genutzte Bereiche starten zugeklappt; der Zustand wird im Spielstand gemerkt.
-const FOLD_CLOSED = ["Wechselstube", "Händler", "Ausrüstung", "Zubehör", "Garten", "Begleiter", "Expeditionen", "Herausforderung", "Dungeon-Karten", "Verschmelzen", "Sammelalbum", "Prestige-Shop", "Erfolge", "Statistik", "Automatik", "Einstellungen", "Spielstand", "Klassen-Packs"];
+const FOLD_CLOSED = ["Wechselstube", "Händler", "Ausrüstung", "Zubehör", "Garten", "Begleiter", "Expeditionen", "Herausforderung", "Dungeon-Karten", "Verschmelzen", "Sammelalbum", "Prestige-Shop", "Erfolge", "Statistik", "Automatik", "Einstellungen", "Spielstand", "Klassen-Packs", "Kampagne", "Turm", "Bewohner", "Runen", "Bestiarium", "Profil"];
 function initFolds() {
   document.querySelectorAll(".scr h2").forEach((h, i) => {
     if (h.closest("[id=col],[id=duel]")) return;
     const fold = document.createElement("div"); fold.className = "fold";
     let n = h.nextElementSibling; while (n && n.tagName !== "H2") { const nx = n.nextElementSibling; fold.appendChild(n); n = nx }
     h.after(fold);
-    const key = h.id || (h.closest(".scr").id + "-" + i), name = h.textContent.replace(/i$/, "").trim();
+    const name = h.textContent.replace(/i$/, "").trim(), key = h.id || (h.closest(".scr").id + "-" + name);
     h.classList.add("fh"); h.dataset.fk = key;
     const closed = S.opt.fold && key in S.opt.fold ? S.opt.fold[key] : FOLD_CLOSED.some(x => name.startsWith(x));
     h.classList.toggle("closed", !!closed); fold.classList.toggle("closed", !!closed);
@@ -2367,7 +2652,7 @@ document.addEventListener("click", e => {
   const c = !h.classList.contains("closed"); h.classList.toggle("closed", c); h.nextElementSibling.classList.toggle("closed", c);
   S.opt.fold = S.opt.fold || {}; S.opt.fold[h.dataset.fk] = c ? 1 : 0; save();
 });
-$("home").onclick = e => { const b = e.target.closest("[data-go]"); if (b) tab(+b.dataset.go) };
+$("home").onclick = e => { if (e.target.closest("#tuthide")) { S.tut.hide = 1; renderHome(); save(); return } const b = e.target.closest("[data-go]"); if (!b) return; const g = +b.dataset.go; if (g === 1) { openFoldOf("season"); openFoldOf("luck"); $("season").scrollIntoView({ block: "start" }); return } tab(g) };
 initFolds();
 
 // ===== Takt =====
@@ -2410,12 +2695,14 @@ function step() {
   }
   tickBuild();
   herbTick();
+  workTick();
   autoTick();
   checkAch();
+  if (checkTut()) renderHome();
   update();
 }
 
-renderPacks(); renderTeam(); renderSk(); renderDcards(); renderDorf();
+renderPacks(); renderTeam(); renderSk(); renderDcards(); renderDorf(); renderSeason(); renderLuck(); renderCamp(); renderTower(); renderReport(); renderCos(); renderBest();
 step();
 setInterval(step, 300);
 setInterval(save, 5000);
