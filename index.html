@@ -88,6 +88,17 @@ button:disabled{opacity:.35}
 .row .t2{display:block;font:16px/1.2 VT323,monospace;color:var(--mut)}
 .row button{width:auto;min-width:92px;min-height:42px;font-size:17px;margin:0}
 .qrow{display:flex;justify-content:space-between;gap:8px;font-size:19px;padding:2px 0;border-bottom:2px dotted #26304f}
+h2.fh{cursor:pointer;user-select:none;border-bottom:2px solid var(--line);padding-bottom:4px}
+h2.fh::before{content:"−";display:inline-block;width:18px;color:var(--mut)}
+h2.fh.closed::before{content:"+"}
+h2.fh.closed{opacity:.8}
+.fold.closed{display:none}
+.pteam{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pteam span{background:var(--card2);border:2px solid var(--line);padding:2px 6px;font-size:17px}
+.todo{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pk{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;border:2px solid var(--line);background:var(--card2);padding:6px;margin:6px 0;cursor:pointer;font-size:17px;line-height:1.2;text-align:left}
+.pk .pic{width:44px;height:44px}.pk .pic img{width:36px;height:36px}
+.pk b{font-weight:400;color:var(--tx)}.pk i{font-style:normal;color:var(--mut);display:block}.pk em{font-style:normal;color:var(--ok);display:block}
 .qrow:last-child{border-bottom:0}
 /* ---------- Packs ---------- */
 .packs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
@@ -200,7 +211,7 @@ button:disabled{opacity:.35}
 <div id="toast"></div>
 
 <section class="scr on" id="s1">
-  <div class="card" id="home"></div>
+  <div id="home"></div>
   <div id="quests"></div>
   <div class="card">
     <div class="ct">Schnell los</div>
@@ -995,14 +1006,64 @@ function teamStats(ids) {
   (ids || S.team).forEach(id => { const c = POOL[id]; if (!c) return; const b = base(c, lvRun(c.id)), m = bm.cm[c.cl]; at += b.at * m; hp += b.hp * m });
   return { at, hp, bm };
 }
+// Gesamtwerte aller Boni für das Profil (dieselben Formeln wie im Kampf)
+function profileBonus() {
+  const e = eqB(), cb = colB(), d = S.dorf;
+  const at = 3 * skl("war") + 2 * skl("weapon") + e.at + cb.at + 2 * d.schmiede + atkBonus() * 100;
+  const hp = 3 * skl("tough") + 2 * skl("vital") + e.hp + cb.hp + 2 * d.mauer + hpBonus() * 100;
+  const heal = 25 + 4 * skl("heal") + 2 * skl("herb") + 2 * skl("medic") + 2 * d.gasthaus + (S.big.wiedergeburt ? 20 : 0) + cb.heal + (e.heal || 0) + healBonus() * 100;
+  const gold = (1 + 0.05 * skl("loot") + 0.03 * skl("fortune")) * (1 + 0.05 * (S.prestige || 0)) * (1 + 0.015 * d.markt) * (1 + e.gold / 100) * goldMult();
+  return { at, hp, heal, gold, loot: lootChance() * 100, krit: critBonus() + cb.krit, ruest: (e.ruest || 0) + armorBonus(), speed: (1 - (1 - 0.08 * skl("fast")) * speedMult()) * 100 };
+}
+function homeTodo() {
+  const t = [], n = Date.now();
+  const ex = (S.exp || []).filter(x => x.until <= n).length; if (ex) t.push([4, ex + " Expedition" + (ex > 1 ? "en" : "") + " zurück"]);
+  const al = Object.keys(FAMS).filter(k => !S.album[k] && albumDone(k)).length; if (al) t.push([2, al + " Album-Belohnung" + (al > 1 ? "en" : "")]);
+  const up = S.team.filter(id => S.cards[id] && canUp(POOL[id])).length; if (up) t.push([2, up + " Teamkarte" + (up > 1 ? "n" : "") + " verbesserbar"]);
+  const pk = S.mini + S.packs + S.prem; if (pk) t.push([2, pk + " Pack" + (pk > 1 ? "s" : "") + " ungeöffnet"]);
+  if (!dealBought()) t.push([4, "Tagesangebot beim Händler"]);
+  if (!mealOn() && (S.loot.kraut || 0) >= 3) t.push([4, "Kräuter da – etwas kochen"]);
+  if (S.best >= prestigeGoal() && !runActive()) t.push([5, "Prestige bereit"]);
+  if ((S.pp || 0) > 0 && Object.keys(PSHOP).some(k => psl(k) < PSHOP[k].max && pCost(k) <= S.pp)) t.push([5, "Prestige-Punkte ausgeben"]);
+  if (!S.team.length) t.push([2, "Team aufstellen"]); else if (!runActive()) t.push([3, "Run starten"]);
+  return t;
+}
 function renderHome() {
   const el = $("home"); if (!el) return;
-  const ids = runActive() ? S.run.team : S.team, st = teamStats(ids);
-  el.innerHTML = '<div class="ct">Dein Stand</div><div class="big">' + fmt(S.coins) + " $</div>" +
-    '<div class="mut">' + (runActive() ? '<span class="ok">Run läuft · Welle ' + S.wave + "</span>" : "Kein Run") +
-    " · Team " + ids.length + "/" + maxT() + "</div>" +
-    '<div class="mut">ATK ' + Math.round(st.at) + " · LP " + Math.round(st.hp) + "</div>" +
-    '<div class="mut">Ziel: ' + nextGoal() + "</div>";
+  const ids = runActive() ? S.run.team : S.team, st = teamStats(ids), B = profileBonus(), n = Date.now();
+  const own = Object.keys(S.cards).length, fc = famCount(ids), pct = x => (x >= 0 ? "+" : "") + Math.round(x) + " %";
+  const cls = Object.keys(CL).filter(k => st.bm.raw[k]).map(k => st.bm.n[k] + "× " + CL[k][0] + " +" + st.bm.raw[k] + " %").concat(st.bm.all ? ["alle 4 Klassen +10 %"] : [])
+    .concat(Object.keys(fc).filter(f => fc[f] >= 2).map(f => "Familie " + (SN[f] || f) + " +" + Math.round((famMult(fc[f]) - 1) * 100) + " %"));
+  const M = mealOn(), P = PETS[S.pet], D = dunOf(), C = chalOf();
+  const acc = Object.keys(ACC).map(sl => ACC[sl].items[(S.acc || {})[sl]]).filter(Boolean).map(x => x.n);
+  const eq = (S.eq || []).filter(Boolean).map(k => { const q = k.split(":"); return EQ[q[0]].p[q[1]][0] + ((S.eqlv || {})[k] ? " +" + S.eqlv[k] : "") });
+  const specs = Object.keys(S.spec || {}).map(k => SPEC[k][S.spec[k]][0]);
+  const row = (a, b) => '<div class="qrow"><span>' + a + "</span><span>" + b + "</span></div>";
+  const todo = homeTodo();
+  el.innerHTML =
+    '<div class="card"><div class="ct">Spielerprofil</div>' +
+    row("Prestige", (S.prestige || 0) + (S.pp ? " · " + S.pp + " Punkte frei" : "")) +
+    row("Rekord / bester aller Zeiten", "Welle " + S.best + " / " + (S.maxBest || 0)) +
+    row("Karten gesammelt", own + " / " + POOL.length) +
+    row("Erfolge", achCount() + " / " + ACH.length) +
+    row("Kartentisch", "Rang " + duelRank() + " · " + (S.duel.w || 0) + " Siege") +
+    (todo.length ? '<div class="mut" style="margin-top:8px">Zu erledigen (antippen):</div><div class="todo">' + todo.map(x => '<button class="chip" data-go="' + x[0] + '">' + x[1] + "</button>").join("") + "</div>" : "") +
+    '</div><div class="card"><div class="ct">' + (runActive() ? "Team im Run" : "Dein Team") + " · " + ids.length + "/" + maxT() + "</div>" +
+    (runActive() ? '<div class="mut"><span class="ok">Run läuft · Welle ' + S.wave + "</span> · " + D.n + (C ? " · " + C.n : "") + "</div>" : '<div class="mut">Kein Run · nächster Dungeon: ' + D.n + (C ? " · Herausforderung: " + C.n : "") + "</div>") +
+    (ids.length ? '<div class="pteam">' + ids.map(id => { const c = POOL[id]; return '<span style="border-color:' + RC[c.r] + '">' + c.n + " " + lvRun(id) + (id === S.focus ? " ◎" : "") + "</span>" }).join("") + "</div>" : '<div class="mut">Noch keine Karten im Team.</div>') +
+    row("Angriff gesamt", fmt(Math.round(st.at))) + row("Leben gesamt", fmt(Math.round(st.hp))) +
+    '<div class="mut">' + (cls.length ? "Teamboni: " + cls.join(" · ") : "Keine Teamboni – 2+ Karten einer Klasse oder Familie geben Boni.") + "</div>" +
+    '</div><div class="card"><div class="ct">Alle Boni</div>' +
+    row("Angriff", pct(B.at)) + row("Leben", pct(B.hp)) + row("Heilung zwischen Wellen", Math.round(B.heal) + " %") +
+    row("Münzen", "×" + B.gold.toFixed(2).replace(".", ",")) + row("Dungeon-Beute pro Welle", Math.round(B.loot) + " %") +
+    row("Krit-Chance extra", "+" + Math.round(B.krit) + " %") + row("Rüstung extra", "+" + Math.round(B.ruest)) + row("Kämpfe schneller", Math.round(B.speed) + " %") +
+    '<div class="mut" style="margin-top:6px">' +
+    "Begleiter: " + (P ? P.n + " St. " + S.pets[S.pet] : "keiner") + "<br>" +
+    "Mahlzeit: " + (M ? M.n + " (noch " + Math.ceil((S.meal.until - n) / 60000) + " Min.)" : "keine") + "<br>" +
+    "Ausrüstung: " + (eq.length ? eq.join(", ") : "nichts angelegt") + "<br>" +
+    "Zubehör: " + (acc.length ? acc.join(", ") : "nichts angelegt") +
+    (specs.length ? "<br>Dorf: " + specs.join(", ") : "") + "</div>" +
+    '<div class="mut">Ziel: ' + nextGoal() + "</div></div>";
 }
 function renderQuests() {
   const el = $("quests"); if (!el) return;
@@ -1227,7 +1288,7 @@ function update() {
   if (update.rs !== rs) { update.rs = rs; renderRunab() }
   const dsg = S.sherb + ":" + POOL.filter(c => c.r === "d").map(c => S.cards[c.id] ? S.cards[c.id].lv : 0).join(",");
   if (update.dsg !== dsg) { update.dsg = dsg; renderDcards() }
-  const hsg = [S.team.length, S.wave, S.best, S.mat.erz, S.mat.stoff, S.mat.kristall, S.sherb, S.ruhm, runActive() ? 1 : 0, nextGoal()].join(",");
+  const hsg = [S.team.join("-"), S.wave, S.best, S.coins, S.mat.erz, S.mat.stoff, S.mat.kristall, S.sherb, S.ruhm, S.pp, runActive() ? 1 : 0, nextGoal(), S.pet, S.meal && S.meal.id, Math.floor(Date.now() / 60000), JSON.stringify(S.acc), S.eq.join(), S.focus, S.chal, S.dun, S.mini + S.packs + S.prem, (S.exp || []).length].join(",");
   if (update.hsg !== hsg) { update.hsg = hsg; renderHome() }
   renderPrestige();
   renderChal();
@@ -1477,7 +1538,7 @@ function sane(j) {
   o.exp = (Array.isArray(j.exp) ? j.exp : []).filter(x => x && cards[x.id] && EXP_TIMES.includes(+x.h)).slice(0, EXP_SLOTS).map(x => ({ id: +x.id, h: +x.h, until: num(x.until, 0, Date.now() + 9 * 36e5, Date.now()) }));
   o.ach = {}; for (const k in (j.ach || {})) if (ACH.some(a => a.id === k)) o.ach[k] = 1;
   o.stat = {}; for (const k in (j.stat || {})) o.stat[k] = Math.floor(num(j.stat[k], 0, 1e15, 0));
-  const op = j.opt || {}; o.opt = { snd: op.snd ? 1 : 0, vib: op.vib === undefined ? 1 : op.vib ? 1 : 0 };
+  const op = j.opt || {}; o.opt = { snd: op.snd ? 1 : 0, vib: op.vib === undefined ? 1 : op.vib ? 1 : 0, fold: {} }; for (const k in (op.fold || {})) o.opt.fold[k] = op.fold[k] ? 1 : 0;
   o.dun = DUNS[j.dun] && o.maxBest >= DUNS[j.dun].req ? j.dun : "krypta";
   o.accOwn = {}; for (const k in (j.accOwn || {})) if (accItem(k)) o.accOwn[k] = 1;
   o.acc = {}; for (const sl in ACC) { const v = (j.acc || {})[sl]; o.acc[sl] = ACC[sl].items[v] && o.accOwn[v] ? v : null }
@@ -1593,7 +1654,7 @@ function tickBuild() {
 function renderDorf() {
   const m = $("mats"), b = $("bld"), q = $("eqs"), c = $("craft"), x = $("exch");
   if (!m) return;
-  m.innerHTML = "<b>" + fmt(S.mat.erz) + " Erz · " + fmt(S.mat.stoff) + " Stoff · " + fmt(S.mat.kristall) + ' Kristall</b><div class="mut">Mini-Boss +1 Erz · Großboss +3 Erz, +1 Stoff · Welle 100 +1 Kristall</div>' +
+  m.innerHTML = "<b>" + fmt(S.mat.erz) + " Erz · " + fmt(S.mat.stoff) + " Stoff · " + fmt(S.mat.kristall) + ' Kristall</b>' +
     '<div class="mut">Dungeon-Beute: ' + Object.keys(LOOTN).map(k => LOOTN[k] + " <b>" + fmt(S.loot[k] || 0) + "</b>").join(" · ") + "</div>";
   let h = "";
   for (const id in DORF) {
@@ -1932,10 +1993,11 @@ function renderAlbum(){
   return '<div class="row"><span class="ico" style="background:'+(got?'var(--ok)':'var(--card2)')+';color:'+(got?'var(--ink)':'var(--tx)')+'">'+own+'</span><span><span class="t1">'+(SN[ab]||ab)+' · '+own+'/'+L.length+'</span><span class="t2">'+L.map(c=>S.cards[c.id]?c.n:'???').join(', ')+'</span>'+(got?'':'<span class="t2">Belohnung: '+fmt(r.c)+' $ + '+r.ruhm+' Ruhm</span>')+'</span><button class="sm" data-alb="'+ab+'" '+(got||!done?'disabled':'')+'>'+(got?'Erhalten':'Abholen')+'</button></div>'}).join("");
  el.innerHTML=h;
 }
+function fuseMax(r){const out=[];let x;while((x=fuse(r)))out.push(x);return out}
 function renderFuse(){
  const el=$("fuse");if(!el)return;
  el.innerHTML='<div class="mut">Überzählige Duplikate einer Seltenheit verschmelzen zu einer zufälligen Karte der nächsthöheren. Es werden zuerst Duplikate von Karten genommen, von denen du am meisten hast.</div>'+
-  Object.keys(FUSE).map(r=>{const F=FUSE[r],have=dupOf(r);return '<div class="row"><span class="ico" style="background:'+RC[r]+';color:#fff">'+RN[r][0]+'</span><span><span class="t1">'+F.n+' × '+RN[r]+' → 1 × '+RN[F.to]+'</span><span class="t2">Du hast '+fmt(have)+' Duplikate '+RN[r].toLowerCase()+'er Karten</span></span><button class="sm" data-fuse="'+r+'" '+(have<F.n?'disabled':'')+'>Verschmelzen</button></div>'}).join("");
+  Object.keys(FUSE).map(r=>{const F=FUSE[r],have=dupOf(r);return '<div class="row"><span class="ico" style="background:'+RC[r]+';color:#fff">'+RN[r][0]+'</span><span><span class="t1">'+F.n+' × '+RN[r]+' → 1 × '+RN[F.to]+'</span><span class="t2">Du hast '+fmt(have)+' Duplikate '+RN[r].toLowerCase()+'er Karten</span></span><span style="display:grid;gap:4px"><button class="sm" data-fuse="'+r+'" '+(have<F.n?'disabled':'')+'>1×</button><button class="sm b2" data-fusemax="'+r+'" '+(have<2*F.n?'disabled':'')+'>Max '+Math.floor(have/F.n)+'×</button></span></div>'}).join("");
 }
 // Tagesangebot: jeden Tag ein anderes, einmal kaufbar
 const DEALS=[
@@ -2073,14 +2135,28 @@ function firstTarget(){
  const tn=L.find(c=>abl(c).spott);
  return tn?{c:tn,why:"hat Spott und zieht Angriffe auf sich"}:{c:L[0],why:L[0].id===S.focus?"von dir markiert":"erste Karte der Vorderreihe"};
 }
-let pickRow="v";
+let pickRow="v",pickFl="all";
+// Eine Zeile der Kartenauswahl: Werte mit Stufe, Rolle und was die Karte im aktuellen Team auslösen würde
+function pickRowHtml(id){
+ const c=POOL[id],cd=S.cards[id],b=base(c,cd.lv),T=S.team.map(x=>POOL[x]).filter(Boolean);
+ const sc=T.filter(x=>x.cl===c.cl).length+1,sf=T.filter(x=>x.ab===c.ab).length+1,fit=[];
+ if(sc>=2)fit.push(sc+"× "+CL[c.cl][0]+" → +"+(sc>=4?40:sc>=3?25:10)+" %");
+ if(sf>=2)fit.push("Familie "+(SN[c.ab]||c.ab)+" "+sf+"× → +"+(sf>=3?15:8)+" %");
+ return '<span class="pk" data-id="'+id+'" style="border-color:'+RC[c.r]+'"><span class="pic">'+pic(c)+'</span><span><b>'+c.n+' · St. '+cd.lv+'</b>'+
+  '<i>'+RN[c.r]+' · '+CL[c.cl][0]+' · '+(SN[c.ab]||c.ab)+'</i>'+
+  '<i>ATK '+Math.round(b.at)+' · LP '+Math.round(b.hp)+' · '+(ROLE[c.n]||AB[c.ab]||"")+'</i>'+
+  (fit.length?'<em>Im Team: '+fit.join(" · ")+'</em>':'')+'</span></span>';
+}
 function openPicker(row){
  pickRow=row;
- const ids=Object.keys(S.cards).map(Number).filter(id=>POOL[id]&&!S.team.includes(id)).sort((a,b)=>RO.indexOf(POOL[a].r)-RO.indexOf(POOL[b].r)||S.cards[b].lv-S.cards[a].lv);
+ const pw=id=>{const b=base(POOL[id],S.cards[id].lv);return b.at*4+b.hp};
+ const ids=Object.keys(S.cards).map(Number).filter(id=>POOL[id]&&!S.team.includes(id)&&(pickFl==="all"||POOL[id].cl===pickFl)).sort((a,b)=>pw(b)-pw(a));
  popFn=null;
  $("sh-t").textContent="Karte für die "+(row==="h"?"Hinterreihe":"Vorderreihe")+" wählen";
  $("sh-b").innerHTML='<span class="mut">'+(row==="h"?"Die Hinterreihe wird erst angegriffen, wenn vorne niemand mehr steht. Gut für Heiler, Magier und Unterstützer.":"Die Vorderreihe wird zuerst angegriffen. Gut für Wächter mit Rüstung, Spott oder Schild.")+'</span>'+
-  (ids.length?'<span class="grid" id="pick">'+ids.map(id=>tile(POOL[id],RN[POOL[id].r]+" · "+CL[POOL[id].cl][0])).join("")+'</span>':'<br>Keine freien Karten. Öffne Packs, um mehr Karten zu bekommen.');
+  '<span class="chips" style="display:flex">'+[["all","Alle"]].concat(Object.keys(CL).map(k=>[k,CL[k][0]])).map(x=>'<button class="chip'+(pickFl===x[0]?' on':'')+'" data-pf="'+x[0]+'">'+x[1]+'</button>').join("")+'</span>'+
+  '<span class="mut" style="display:block">Sortiert nach Stärke. Werte ohne Teamboni.</span>'+
+  (ids.length?'<span id="pick" style="display:block">'+ids.map(pickRowHtml).join("")+'</span>':'<br>Keine freien Karten'+(pickFl==="all"?'. Öffne Packs, um mehr Karten zu bekommen.':' in dieser Klasse.'));
  $("sh-x").textContent="Schließen";$("sh-ok").style.display="none";$("sheet").classList.add("on");
 }
 function pickCard(id){
@@ -2136,7 +2212,7 @@ $("det").onclick = e => {
   renderTeam(); update(); save();
 };
 $("tt").onclick = e => { const b = e.target.closest("button"); if (b) switchTeam(+b.dataset.t) };
-$("sh-b").onclick = e => { const k = e.target.closest("#pick .karte"); if (!k || !k.dataset.id) return; if (pickCard(+k.dataset.id)) { $("sheet").classList.remove("on"); renderTeam(); update(); save() } };
+$("sh-b").onclick = e => { const pf = e.target.closest("[data-pf]"); if (pf) { pickFl = pf.dataset.pf; openPicker(pickRow); return } const k = e.target.closest("#pick [data-id]"); if (!k || !k.dataset.id) return; if (pickCard(+k.dataset.id)) { $("sheet").classList.remove("on"); renderTeam(); update(); save() } };
 $("colup").onclick = () => { const n = upgradeCards(Object.keys(S.cards).map(Number), false); toast(n ? n + " Karten um eine Stufe verbessert." : "Keine bezahlbaren Upgrades."); renderTeam(); update(); save() };
 $("colmax").onclick = () => popup("Alle Karten auf Maximum?", "Jede Karte deiner Sammlung wird so oft verbessert, wie Duplikate, Münzen und Scherben reichen. Dabei können viele Münzen ausgegeben werden.", () => { const n = upgradeCards(Object.keys(S.cards).map(Number), true); toast(n ? n + " Stufen verbessert." : "Keine bezahlbaren Upgrades."); renderTeam(); update(); save() });
 $("pshop").onclick = e => {
@@ -2145,7 +2221,12 @@ $("pshop").onclick = e => {
   if (b.dataset.ps && buyPS(b.dataset.ps)) { renderSk(); renderTeam(); renderDorf(); update(); save() }
 };
 $("auto").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.au) S.auto[b.dataset.au] = S.auto[b.dataset.au] ? 0 : 1; else if (b.dataset.keep) S.auto.keep = +b.dataset.keep; else return; renderAuto(); save() };
-$("fuse").onclick = e => { const b = e.target.closest("[data-fuse]"); if (!b || b.disabled) return; const r = fuse(b.dataset.fuse); if (r) { toast("Verschmolzen: " + r[0].n + (r[1].nw ? " (NEU!)" : " (+1 Duplikat)")); showRes([r], 1, "Verschmelzen") } renderTeam(); update(); save() };
+$("fuse").onclick = e => {
+  const mb = e.target.closest("[data-fusemax]");
+  if (mb && !mb.disabled) { const r = mb.dataset.fusemax, F = FUSE[r], k = Math.floor(dupOf(r) / F.n);
+    popup("So oft wie möglich verschmelzen?", k + "× verschmelzen: " + (k * F.n) + " " + RN[r].toLowerCase() + "e Duplikate werden zu " + k + " " + RN[F.to].toLowerCase() + "en Karten. Duplikate fehlen dann zum Verbessern.", () => { const out = fuseMax(r); if (out.length) { toast(out.length + "× verschmolzen · " + out.filter(o => o[1].nw).length + " neue Karten"); showRes(out, 1, "Verschmelzen") } renderTeam(); update(); save() });
+    return }
+  const b = e.target.closest("[data-fuse]"); if (!b || b.disabled) return; const r = fuse(b.dataset.fuse); if (r) { toast("Verschmolzen: " + r[0].n + (r[1].nw ? " (NEU!)" : " (+1 Duplikat)")); showRes([r], 1, "Verschmelzen") } renderTeam(); update(); save() };
 $("album").onclick = e => { const b = e.target.closest("[data-alb]"); if (!b || b.disabled) return; const r = albumReward(b.dataset.alb); if (claimAlbum(b.dataset.alb)) toast("Album: " + (SN[b.dataset.alb] || "") + " komplett · +" + fmt(r.c) + " $, +" + r.ruhm + " Ruhm"); renderTeam(); update(); save() };
 $("duel").onclick = e => {
   const b = e.target.closest("button"); if (b && b.disabled) return;
@@ -2249,6 +2330,29 @@ document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest(".ifo");
   if (b) sheet(b.dataset.i);
 });
+
+// ===== Aufklappbare Abschnitte =====
+// Selten genutzte Bereiche starten zugeklappt; der Zustand wird im Spielstand gemerkt.
+const FOLD_CLOSED = ["Wechselstube", "Händler", "Ausrüstung", "Zubehör", "Garten", "Begleiter", "Expeditionen", "Herausforderung", "Dungeon-Karten", "Verschmelzen", "Sammelalbum", "Prestige-Shop", "Erfolge", "Statistik", "Automatik", "Einstellungen", "Spielstand", "Klassen-Packs"];
+function initFolds() {
+  document.querySelectorAll(".scr h2").forEach((h, i) => {
+    if (h.closest("[id=col],[id=duel]")) return;
+    const fold = document.createElement("div"); fold.className = "fold";
+    let n = h.nextElementSibling; while (n && n.tagName !== "H2") { const nx = n.nextElementSibling; fold.appendChild(n); n = nx }
+    h.after(fold);
+    const key = h.id || (h.closest(".scr").id + "-" + i), name = h.textContent.replace(/i$/, "").trim();
+    h.classList.add("fh"); h.dataset.fk = key;
+    const closed = S.opt.fold && key in S.opt.fold ? S.opt.fold[key] : FOLD_CLOSED.some(x => name.startsWith(x));
+    h.classList.toggle("closed", !!closed); fold.classList.toggle("closed", !!closed);
+  });
+}
+document.addEventListener("click", e => {
+  const h = e.target.closest("h2.fh"); if (!h || e.target.closest(".ifo")) return;
+  const c = !h.classList.contains("closed"); h.classList.toggle("closed", c); h.nextElementSibling.classList.toggle("closed", c);
+  S.opt.fold = S.opt.fold || {}; S.opt.fold[h.dataset.fk] = c ? 1 : 0; save();
+});
+$("home").onclick = e => { const b = e.target.closest("[data-go]"); if (b) tab(+b.dataset.go) };
+initFolds();
 
 // ===== Takt =====
 let last = S.t;
